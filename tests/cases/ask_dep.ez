@@ -1,0 +1,3 @@
+ASK "Name? " INTO name;
+SET greeting TO name;
+SHOW greeting;

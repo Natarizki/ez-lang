@@ -1,0 +1,4 @@
+MAKE g WITH a INTEGER AS INTEGER
+  GIVE a;
+END;
+SHOW g("x");

@@ -1,0 +1,34 @@
+CC ?= cc
+CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter
+
+EZ_SRC := src/main.c src/util.c src/lexer.c src/parser.c src/check.c src/codegen.c
+EZ_OBJ := $(EZ_SRC:src/%.c=build/%.o)
+RUNTIME := runtime/ezrt.h runtime/ezrt.c
+
+all: ez
+
+build:
+	@mkdir -p build
+
+build/embed: tools/embed.c | build
+	$(CC) $(CFLAGS) -o $@ $<
+
+build/embedded.h: build/embed $(RUNTIME)
+	./build/embed $(RUNTIME) > $@
+
+build/%.o: src/%.c src/ez.h build/embedded.h | build
+	$(CC) $(CFLAGS) -Ibuild -Isrc -c -o $@ $<
+
+ez: $(EZ_OBJ)
+	$(CC) $(CFLAGS) -o $@ $(EZ_OBJ) -lm
+
+test: ez
+	./tests/run.sh
+
+bench: ez
+	./bench/run.sh
+
+clean:
+	rm -rf build ez
+
+.PHONY: all test bench clean

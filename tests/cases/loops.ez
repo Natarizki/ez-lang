@@ -1,0 +1,25 @@
+SET total TO 0;
+FOR EACH i FROM 1 TO 5
+  SET total TO total + i;
+END;
+SHOW "sum", total;
+
+SET n TO 0;
+WHILE n < 3
+  SHOW "n", n;
+  SET n TO n + 1;
+END;
+
+REPEAT 3 TIMES
+  SHOW "again";
+END;
+
+REPEAT 0 TIMES
+  SHOW "never";
+END;
+
+FOR EACH i FROM 3 TO 1
+  SHOW "never";
+END;
+
+SHOW "done";

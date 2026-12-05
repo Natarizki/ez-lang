@@ -1,0 +1,6 @@
+CREATE TYPE p (x INTEGER);
+CREATE TYPE q (y INTEGER);
+MAKE take WITH a p
+  SHOW a.x;
+END;
+DO take(q(1));

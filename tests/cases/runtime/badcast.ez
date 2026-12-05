@@ -1,0 +1,1 @@
+SHOW CAST "abc" AS INTEGER;

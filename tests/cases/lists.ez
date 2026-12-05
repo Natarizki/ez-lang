@@ -1,0 +1,40 @@
+SET xs TO [3, 1, 2];
+SHOW COUNT(xs);
+SHOW xs[0];
+SHOW xs[2];
+ADD 4 TO xs;
+SHOW COUNT(xs);
+SHOW xs;
+FOR EACH x IN xs
+  SHOW x;
+END;
+
+SET names TO ["Ada", "Bob"];
+ADD "Cara" TO names;
+FOR EACH n IN names
+  SHOW "Hi " + n;
+END;
+
+SET empty TO [];
+ADD 1.5 TO empty;
+ADD 2 TO empty;
+SHOW empty;
+
+MAKE sum WITH nums LIST OF INTEGER AS INTEGER
+  SET s TO 0;
+  FOR EACH n IN nums
+    SET s TO s + n;
+  END;
+  GIVE s;
+END;
+SHOW sum([10, 20, 30]);
+
+MAKE range WITH a INTEGER, b INTEGER AS LIST OF INTEGER
+  SET out TO [];
+  FOR EACH i FROM a TO b
+    ADD i TO out;
+  END;
+  GIVE out;
+END;
+SHOW range(1, 4);
+SHOW COUNT(range(1, 100));

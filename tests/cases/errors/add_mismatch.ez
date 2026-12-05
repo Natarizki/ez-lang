@@ -1,0 +1,2 @@
+SET xs TO [1];
+ADD "a" TO xs;

@@ -1,0 +1,16 @@
+-- fizzbuzz.ez -- loops and nested WHEN
+FOR EACH n FROM 1 TO 20
+  WHEN n % 15 = 0 THEN
+    SHOW "FizzBuzz";
+  OTHERWISE
+    WHEN n % 3 = 0 THEN
+      SHOW "Fizz";
+    OTHERWISE
+      WHEN n % 5 = 0 THEN
+        SHOW "Buzz";
+      OTHERWISE
+        SHOW n;
+      END;
+    END;
+  END;
+END;

@@ -1,0 +1,8 @@
+-- tables.ez -- nested FOR EACH loops
+FOR EACH row FROM 1 TO 5
+  SET line TO "";
+  FOR EACH col FROM 1 TO 5
+    SET line TO line + (row * col) + " ";
+  END;
+  SHOW line;
+END;

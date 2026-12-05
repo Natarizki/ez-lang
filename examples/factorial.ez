@@ -1,0 +1,13 @@
+-- factorial.ez -- a recursive function
+SET n TO 0;
+ASK "n? " INTO n;
+
+MAKE fact WITH n INTEGER AS INTEGER
+  WHEN n <= 1 THEN
+    GIVE 1;
+  OTHERWISE
+    GIVE n * fact(n - 1);
+  END;
+END;
+
+SHOW n + "! = " + fact(n);

@@ -1,0 +1,2 @@
+SET xs TO [1, 2];
+SET xs[0] TO "no";

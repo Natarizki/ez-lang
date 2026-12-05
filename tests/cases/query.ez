@@ -1,0 +1,24 @@
+CREATE TABLE people (name TEXT, age INTEGER, city TEXT);
+INSERT INTO people VALUES ("Ada", 36, "London");
+INSERT INTO people VALUES ("Bob", 25, "Paris");
+INSERT INTO people VALUES ("Cara", 41, "London");
+INSERT INTO people VALUES ("Dan", 19, "Berlin");
+
+SELECT * FROM people;
+SELECT name, age FROM people WHERE age >= 25;
+SELECT name FROM people ORDER BY name;
+SELECT name, age FROM people ORDER BY age DESC;
+SELECT name FROM people ORDER BY name LIMIT 2;
+SELECT name FROM people WHERE city = "London" ORDER BY age;
+SELECT COUNT(*) FROM people;
+SELECT COUNT(*) FROM people WHERE age > 30;
+SELECT COUNT(*) FROM people ORDER BY name LIMIT 2;
+
+CREATE TABLE prices (item TEXT, cost DECIMAL);
+INSERT INTO prices VALUES ("tea", 2.5);
+INSERT INTO prices VALUES ("coffee", 3.75);
+INSERT INTO prices VALUES ("juice", 1.25);
+SELECT item, cost FROM prices ORDER BY cost DESC LIMIT 2;
+
+SET minage TO 30;
+SELECT name FROM people WHERE age >= minage;

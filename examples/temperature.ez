@@ -1,0 +1,5 @@
+-- temperature.ez -- Celsius to Fahrenheit
+SET c TO 0.0;
+ASK "Celsius? " INTO c;
+SET f TO c * 9 / 5 + 32;
+SHOW c + " C is " + f + " F";

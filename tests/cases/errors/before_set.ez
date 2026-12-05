@@ -1,0 +1,2 @@
+SHOW x;
+SET x TO 1;

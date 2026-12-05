@@ -1,0 +1,8 @@
+CREATE TYPE p (x INTEGER);
+
+MAKE nothing_p AS p
+  SHOW "no object returned";
+END;
+
+SET a TO nothing_p();
+SHOW a.x;

@@ -1,0 +1,21 @@
+-- primes.ez — sieve of Eratosthenes using list element assignment.
+SET top TO 50;
+
+SET composite TO [];
+FOR EACH i FROM 0 TO top
+  ADD NO TO composite;
+END;
+
+SET primes TO [];
+FOR EACH i FROM 2 TO top
+  WHEN NOT composite[i] THEN
+    ADD i TO primes;
+    SET j TO i + i;
+    WHILE j <= top
+      SET composite[j] TO YES;
+      SET j TO j + i;
+    END;
+  END;
+END;
+
+SHOW primes;

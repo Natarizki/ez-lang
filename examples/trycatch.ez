@@ -1,0 +1,18 @@
+MAKE divide WITH a INTEGER, b INTEGER AS INTEGER
+  TRY
+    GIVE a DIV b;
+  CATCH err
+    SHOW "cannot divide: " + err;
+    GIVE 0;
+  END;
+END;
+
+SHOW divide(10, 2);
+SHOW divide(7, 0);
+
+TRY
+  SET xs TO [1, 2, 3];
+  SHOW xs[10];
+CATCH err
+  SHOW "index problem: " + err;
+END;

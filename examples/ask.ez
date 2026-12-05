@@ -1,0 +1,9 @@
+-- ask.ez -- reading input
+SET name TO "";
+ASK "What is your name? " INTO name;
+SHOW "Hello, " + name + "!";
+
+SET age TO 0;
+ASK "How old are you? " INTO age;
+SET next TO age + 1;
+SHOW "Next year you will be " + next + ".";

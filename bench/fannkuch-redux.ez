@@ -1,0 +1,103 @@
+-- fannkuch-redux.ez — the CLBG Fannkuch-redux permutation benchmark.
+--
+--   ./ez run bench/fannkuch-redux.ez [n]
+--
+-- Default n = 10. Prints the checksum and the maximum flip count, e.g.
+--   73196
+--   Pfannkuchen(10) = 38
+-- The permutation generation is the incremental version used by the Swift
+-- entry (no bitwise operators, so "2 * i < k" replaces "i < k >> 1").
+
+MAKE fannkuch WITH n INTEGER AS LIST OF INTEGER
+  SET perm TO [];
+  SET perm1 TO [];
+  SET cnt TO [];
+  FOR EACH i FROM 0 TO n - 1
+    ADD 0 TO perm;
+    ADD i TO perm1;
+    ADD 0 TO cnt;
+  END;
+
+  SET flips TO 0;
+  SET nperm TO 0;
+  SET checksum TO 0;
+  SET r TO n;
+
+  WHILE r > 0
+    -- cnt[] is (re)filled as r walks down to 1.
+    WHILE r <> 1
+      SET cnt[r - 1] TO r;
+      SET r TO r - 1;
+    END;
+
+    FOR EACH i FROM 0 TO n - 1
+      SET perm[i] TO perm1[i];
+    END;
+
+    SET f TO 0;
+    SET k TO perm[0];
+    WHILE k <> 0
+      SET i TO 0;
+      WHILE 2 * i < k
+        SET t TO perm[i];
+        SET perm[i] TO perm[k - i];
+        SET perm[k - i] TO t;
+        SET i TO i + 1;
+      END;
+      SET k TO perm[0];
+      SET f TO f + 1;
+    END;
+
+    WHEN f > flips THEN
+      SET flips TO f;
+    END;
+    WHEN nperm % 2 = 0 THEN
+      SET checksum TO checksum + f;
+    OTHERWISE
+      SET checksum TO checksum - f;
+    END;
+
+    -- Incremental next permutation.
+    SET go TO YES;
+    WHILE go
+      WHEN r = n THEN
+        SET result TO [];
+        ADD checksum TO result;
+        ADD flips TO result;
+        GIVE result;
+      END;
+
+      SET p0 TO perm1[0];
+      SET i TO 0;
+      WHILE i < r
+        SET j TO i + 1;
+        SET perm1[i] TO perm1[j];
+        SET i TO j;
+      END;
+      SET perm1[r] TO p0;
+
+      SET cnt[r] TO cnt[r] - 1;
+      WHEN cnt[r] > 0 THEN
+        SET go TO NO;
+      OTHERWISE
+        SET r TO r + 1;
+      END;
+    END;
+
+    SET nperm TO nperm + 1;
+  END;
+
+  SET result TO [];
+  ADD checksum TO result;
+  ADD flips TO result;
+  GIVE result;
+END;
+
+SET n TO 10;
+WHEN COUNT(ARGS) >= 1 THEN
+  SET n TO CAST ARGS[0] AS INTEGER;
+END;
+
+SET r TO fannkuch(n);
+SHOW r[0];
+SHOW "Pfannkuchen(" + n + ") = " + r[1];

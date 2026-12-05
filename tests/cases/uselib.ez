@@ -1,0 +1,7 @@
+MAKE add_all WITH a INTEGER, b INTEGER AS INTEGER
+  GIVE a + b;
+END;
+
+CREATE TABLE colours (name TEXT);
+INSERT INTO colours VALUES ("red");
+INSERT INTO colours VALUES ("blue");

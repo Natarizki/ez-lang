@@ -1,0 +1,2 @@
+USE "no_such_module_xyz.ez";
+SHOW 1;

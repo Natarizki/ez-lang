@@ -1,0 +1,17 @@
+SET phrase TO "  Energetic Z  ";
+SHOW TRIM(phrase);
+SHOW UPPER(TRIM(phrase));
+SHOW LOWER(TRIM(phrase));
+SHOW LEN(TRIM(phrase));
+SHOW SUBSTR("transpiler", 0, 4);
+SHOW REPLACE("to be or not to be", "be", "code");
+SHOW CONTAINS("ez-lang", "lang");
+
+SHOW ABS(-42);
+SHOW SQRT(144);
+SHOW POW(2, 10);
+SHOW FLOOR(9.99);
+SHOW CEIL(9.01);
+SHOW ROUND(2.5);
+SHOW MIN(3, 8);
+SHOW MAX(3.5, 8);

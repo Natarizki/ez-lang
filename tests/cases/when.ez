@@ -1,0 +1,17 @@
+SET x TO 3;
+WHEN x > 2 THEN
+  SHOW "big";
+OTHERWISE
+  SHOW "small";
+END;
+
+WHEN NO THEN
+  SHOW "never";
+END;
+
+SET n TO 7;
+WHEN n % 2 = 0 THEN
+  SHOW "even";
+OTHERWISE
+  SHOW "odd";
+END;

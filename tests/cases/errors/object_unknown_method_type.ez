@@ -1,0 +1,3 @@
+MAKE nope.f
+  SHOW 1;
+END;

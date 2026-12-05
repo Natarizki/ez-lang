@@ -1,0 +1,2 @@
+SET x TO 1;
+SET x[0] TO 2;

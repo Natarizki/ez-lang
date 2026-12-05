@@ -1,0 +1,3 @@
+CREATE TYPE point (x INTEGER, y INTEGER);
+SET p TO point(1, 2);
+SHOW p.xx;

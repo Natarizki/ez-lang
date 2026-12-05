@@ -1,0 +1,6 @@
+MAKE f
+  GIVE 1;
+END;
+MAKE f
+  GIVE 2;
+END;

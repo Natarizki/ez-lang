@@ -1,0 +1,18 @@
+MAKE fact WITH n INTEGER AS INTEGER
+  WHEN n <= 1 THEN
+    GIVE 1;
+  OTHERWISE
+    GIVE n * fact(n - 1);
+  END;
+END;
+
+MAKE fib WITH n INTEGER AS INTEGER
+  WHEN n < 2 THEN
+    GIVE n;
+  OTHERWISE
+    GIVE fib(n - 1) + fib(n - 2);
+  END;
+END;
+
+SHOW fact(5);
+SHOW fib(10);

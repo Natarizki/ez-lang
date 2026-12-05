@@ -1,0 +1,4 @@
+WHEN YES THEN
+  SET a TO 1;
+END;
+SHOW a;

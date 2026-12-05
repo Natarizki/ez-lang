@@ -1,0 +1,8 @@
+WHEN COUNT(ARGS) = 0 THEN
+  SHOW "no arguments (try: ./ez run examples/args.ez one two)";
+OTHERWISE
+  SHOW "arguments: " + COUNT(ARGS);
+  FOR EACH a IN ARGS
+    SHOW "  " + a;
+  END;
+END;

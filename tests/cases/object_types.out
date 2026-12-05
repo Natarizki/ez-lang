@@ -1,0 +1,9 @@
+item { name = widget, price = 9.99, active = YES, qty = 3 }
+widget
+9.99
+YES
+3
+item { name = widget, price = 19.98, active = NO, qty = 5 }
+restock stopped: line 14: division by zero
+10
+10

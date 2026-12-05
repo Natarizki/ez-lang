@@ -1,0 +1,9 @@
+SET path TO "ez_note.txt";
+DO WRITE_FILE(path, "first line\n");
+DO APPEND_FILE(path, "second line\n");
+
+SET note TO READ_FILE(path);
+SHOW "--- file contents ---";
+SHOW note;
+SHOW "--- length ---";
+SHOW LEN(note);

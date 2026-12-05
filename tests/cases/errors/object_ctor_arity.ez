@@ -1,0 +1,2 @@
+CREATE TYPE p (x INTEGER, y INTEGER);
+SET a TO p(1);

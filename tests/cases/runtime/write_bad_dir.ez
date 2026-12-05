@@ -1,0 +1,1 @@
+DO WRITE_FILE("no_such_dir_xyz/out.txt", "hi");

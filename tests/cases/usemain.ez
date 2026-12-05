@@ -1,0 +1,5 @@
+USE "uselib.ez";
+USE "uselib.ez";
+
+SHOW add_all(20, 22);
+SELECT * FROM colours;

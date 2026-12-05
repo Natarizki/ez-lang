@@ -1,0 +1,3 @@
+MAKE r WITH n INTEGER
+  GIVE r(n);
+END;

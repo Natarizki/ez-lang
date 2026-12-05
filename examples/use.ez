@@ -1,0 +1,4 @@
+USE "greetlib.ez";
+
+DO greet("World");
+DO greet("ez-lang");

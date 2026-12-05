@@ -1,0 +1,5 @@
+MAKE outer
+  MAKE inner
+    GIVE 1;
+  END;
+END;

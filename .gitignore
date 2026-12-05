@@ -1,0 +1,5 @@
+/build/
+/ez
+/tests/.tmp/
+/.ezdo
+*.o

@@ -1,0 +1,29 @@
+-- list.ez -- lists, indexing, COUNT, ADD and FOR EACH ... IN
+SET xs TO [3, 1, 2];
+SHOW "count: " + COUNT(xs);
+SHOW "first: " + xs[0];
+SHOW "last: " + xs[COUNT(xs) - 1];
+
+ADD 4 TO xs;
+SHOW "after ADD: " + xs;
+
+FOR EACH x IN xs
+  SHOW "item " + x;
+END;
+
+-- An empty list takes its element type from the first ADD.
+SET names TO [];
+ADD "Ada" TO names;
+ADD "Bob" TO names;
+SHOW names;
+
+-- Functions can take and return lists.
+MAKE total WITH nums LIST OF INTEGER AS INTEGER
+  SET sum TO 0;
+  FOR EACH n IN nums
+    SET sum TO sum + n;
+  END;
+  GIVE sum;
+END;
+
+SHOW "total: " + total([10, 20, 30]);

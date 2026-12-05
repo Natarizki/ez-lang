@@ -1,0 +1,42 @@
+-- nsieve.ez — the CLBG nsieve benchmark (sieve of Eratosthenes).
+--
+--   ./ez run bench/nsieve.ez [levels]
+--
+-- Default levels = 5, giving the CLBG sizes 320000, 160000 and 80000 and the
+-- prime counts 27608, 14683 and 7837.
+
+MAKE nsieve WITH m INTEGER AS INTEGER
+  SET flags TO [];
+  FOR EACH i FROM 0 TO m - 1
+    ADD YES TO flags;
+  END;
+
+  SET cnt TO 0;
+  FOR EACH i FROM 2 TO m - 1
+    WHEN flags[i] THEN
+      SET cnt TO cnt + 1;
+      SET j TO i + i;
+      WHILE j < m
+        SET flags[j] TO NO;
+        SET j TO j + i;
+      END;
+    END;
+  END;
+
+  GIVE cnt;
+END;
+
+SET levels TO 5;
+WHEN COUNT(ARGS) >= 1 THEN
+  SET levels TO CAST ARGS[0] AS INTEGER;
+END;
+
+FOR EACH i FROM 0 TO 2
+  -- size = 10000 << (levels - i), without a shift operator.
+  SET size TO 10000;
+  FOR EACH b FROM 1 TO levels - i
+    SET size TO size * 2;
+  END;
+  SET c TO nsieve(size);
+  SHOW "Primes up to " + size + ": " + c;
+END;

@@ -1,0 +1,32 @@
+CREATE TYPE item (name TEXT, price DECIMAL, active YESNO, qty INTEGER);
+
+MAKE item.restock WITH n INTEGER
+  SET SELF.qty TO SELF.qty + n;
+END;
+
+MAKE item.deactivate
+  SET SELF.active TO FALSE;
+END;
+
+MAKE item.guarded_restock WITH n INTEGER AS INTEGER
+  TRY
+    SET SELF.qty TO SELF.qty + n;
+    SHOW 1 DIV 0;
+  CATCH err
+    SHOW "restock stopped: " + err;
+  END;
+  GIVE SELF.qty;
+END;
+
+SET i TO item("widget", 9.99, TRUE, 3);
+SHOW i;
+SHOW i.name;
+SHOW i.price;
+SHOW i.active;
+SHOW i.qty;
+DO i.restock(2);
+DO i.deactivate();
+SET i.price TO i.price * 2;
+SHOW i;
+SHOW i.guarded_restock(5);
+SHOW i.qty;

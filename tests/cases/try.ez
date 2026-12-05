@@ -1,0 +1,30 @@
+TRY
+  SHOW 10 DIV 0;
+CATCH err
+  SHOW "caught: " + err;
+END;
+
+TRY
+  SET xs TO [1, 2];
+  SHOW xs[9];
+CATCH e
+  SHOW "index: " + e;
+END;
+
+MAKE safe_div WITH a INTEGER, b INTEGER AS INTEGER
+  TRY
+    GIVE a DIV b;
+  CATCH err
+    SHOW "safe: " + err;
+    GIVE 0;
+  END;
+END;
+
+SHOW safe_div(10, 2);
+SHOW safe_div(1, 0);
+
+TRY
+  SHOW "fine";
+CATCH err
+  SHOW "never";
+END;

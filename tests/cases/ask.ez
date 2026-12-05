@@ -1,0 +1,5 @@
+SET name TO "";
+ASK "Name? " INTO name;
+SET age TO 0;
+ASK "Age? " INTO age;
+SHOW "Hi " + name + ", next year you are " + (age + 1) + ".";

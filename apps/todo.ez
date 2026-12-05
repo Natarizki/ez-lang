@@ -1,0 +1,325 @@
+-- todo.ez -- ezdo, a small task manager written entirely in ez-lang.
+--
+-- Run it with:
+--   ./ez run apps/todo.ez add Buy milk
+--   ./ez run apps/todo.ez list
+--
+-- Tasks live in one file, one task per line:
+--   [ ] an open task
+--   [x] a finished task
+-- Use --file PATH (or -f PATH) before the command to pick another file.
+
+-- ---------- text helpers ----------
+
+MAKE split_lines WITH src TEXT AS LIST OF TEXT
+  SET out TO [];
+  SET cur TO "";
+  SET i TO 0;
+  WHILE i < LEN(src)
+    SET ch TO SUBSTR(src, i, 1);
+    WHEN ch = "\n" THEN
+      ADD cur TO out;
+      SET cur TO "";
+    OTHERWISE
+      SET cur TO cur + ch;
+    END;
+    SET i TO i + 1;
+  END;
+  WHEN LEN(cur) > 0 THEN
+    ADD cur TO out;
+  END;
+  GIVE out;
+END;
+
+MAKE clean_lines WITH raw LIST OF TEXT AS LIST OF TEXT
+  SET out TO [];
+  FOR EACH line IN raw
+    WHEN LEN(TRIM(line)) > 0 THEN
+      ADD line TO out;
+    END;
+  END;
+  GIVE out;
+END;
+
+MAKE join_lines WITH lines LIST OF TEXT AS TEXT
+  SET out TO "";
+  FOR EACH line IN lines
+    SET out TO out + line + "\n";
+  END;
+  GIVE out;
+END;
+
+MAKE join_from WITH words LIST OF TEXT, start INTEGER AS TEXT
+  SET out TO "";
+  SET i TO start;
+  WHILE i < COUNT(words)
+    WHEN i > start THEN
+      SET out TO out + " ";
+    END;
+    SET out TO out + words[i];
+    SET i TO i + 1;
+  END;
+  GIVE out;
+END;
+
+-- ---------- task formatting ----------
+
+MAKE is_done WITH line TEXT AS YESNO
+  SET t TO TRIM(line);
+  WHEN LEN(t) < 3 THEN
+    GIVE NO;
+  END;
+  SET mark TO SUBSTR(t, 0, 3);
+  GIVE mark = "[x]" OR mark = "[X]";
+END;
+
+MAKE body WITH line TEXT AS TEXT
+  SET t TO TRIM(line);
+  WHEN LEN(t) <= 3 THEN
+    GIVE "";
+  END;
+  GIVE TRIM(SUBSTR(t, 3, LEN(t) - 3));
+END;
+
+MAKE render WITH n INTEGER, line TEXT AS TEXT
+  WHEN is_done(line) THEN
+    GIVE "  " + n + ". [x] " + body(line);
+  END;
+  GIVE "  " + n + ". [ ] " + body(line);
+END;
+
+MAKE is_number WITH s TEXT AS YESNO
+  WHEN LEN(s) = 0 THEN
+    GIVE NO;
+  END;
+  SET i TO 0;
+  WHILE i < LEN(s)
+    SET ch TO SUBSTR(s, i, 1);
+    WHEN ch < "0" OR ch > "9" THEN
+      GIVE NO;
+    END;
+    SET i TO i + 1;
+  END;
+  GIVE YES;
+END;
+
+-- ---------- storage ----------
+
+MAKE load WITH path TEXT AS LIST OF TEXT
+  SET raw TO "";
+  TRY
+    SET raw TO READ_FILE(path);
+  CATCH err
+    GIVE clean_lines(split_lines(""));
+  END;
+  GIVE clean_lines(split_lines(raw));
+END;
+
+MAKE save WITH path TEXT, lines LIST OF TEXT
+  DO WRITE_FILE(path, join_lines(lines));
+END;
+
+MAKE without WITH lines LIST OF TEXT, pos INTEGER AS LIST OF TEXT
+  SET out TO [];
+  SET i TO 0;
+  WHILE i < COUNT(lines)
+    WHEN i <> pos THEN
+      ADD lines[i] TO out;
+    END;
+    SET i TO i + 1;
+  END;
+  GIVE out;
+END;
+
+-- ---------- commands ----------
+
+MAKE show_help
+  SHOW "ezdo - a tiny task manager written in ez-lang";
+  SHOW "";
+  SHOW "usage:";
+  SHOW "  ezdo [--file DB] add <task...>";
+  SHOW "  ezdo [--file DB] list [all|open|done]";
+  SHOW "  ezdo [--file DB] done <n>";
+  SHOW "  ezdo [--file DB] undone <n>";
+  SHOW "  ezdo [--file DB] remove <n>";
+  SHOW "  ezdo [--file DB] clear";
+  SHOW "  ezdo [--file DB] help";
+  SHOW "";
+  SHOW "tasks are numbered from 1; DB defaults to .ezdo";
+END;
+
+MAKE cmd_add WITH path TEXT, words LIST OF TEXT
+  WHEN COUNT(words) < 2 THEN
+    SHOW "usage: ezdo add <task...>";
+  OTHERWISE
+    SET task TO TRIM(join_from(words, 1));
+    WHEN LEN(task) = 0 THEN
+      SHOW "task cannot be empty";
+    OTHERWISE
+      SET lines TO load(path);
+      ADD "[ ] " + task TO lines;
+      DO save(path, lines);
+      SHOW "added: " + task;
+    END;
+  END;
+END;
+
+MAKE cmd_list WITH path TEXT, words LIST OF TEXT
+  SET filter TO "all";
+  WHEN COUNT(words) > 1 THEN
+    SET filter TO LOWER(words[1]);
+  END;
+  WHEN filter <> "all" AND filter <> "open" AND filter <> "done" THEN
+    SHOW "unknown filter '" + filter + "' (use all, open or done)";
+  OTHERWISE
+    SET lines TO load(path);
+    WHEN COUNT(lines) = 0 THEN
+      SHOW "no tasks yet";
+    OTHERWISE
+      SET shown TO 0;
+      SET i TO 0;
+      WHILE i < COUNT(lines)
+        SET finished TO is_done(lines[i]);
+        WHEN filter = "all" OR (filter = "open" AND NOT finished) OR (filter = "done" AND finished) THEN
+          SET shown TO shown + 1;
+          SHOW render(i + 1, lines[i]);
+        END;
+        SET i TO i + 1;
+      END;
+      WHEN shown = 0 THEN
+        SHOW "no matching tasks";
+      END;
+    END;
+  END;
+END;
+
+MAKE cmd_status WITH path TEXT, words LIST OF TEXT, want_done YESNO
+  WHEN COUNT(words) < 2 THEN
+    WHEN want_done THEN
+      SHOW "usage: ezdo done <n>";
+    OTHERWISE
+      SHOW "usage: ezdo undone <n>";
+    END;
+  OTHERWISE
+    WHEN NOT is_number(words[1]) THEN
+      SHOW "not a task number: " + words[1];
+    OTHERWISE
+      SET n TO CAST words[1] AS INTEGER;
+      SET lines TO load(path);
+      WHEN n < 1 OR n > COUNT(lines) THEN
+        SHOW "no task " + n + " (there are " + COUNT(lines) + ")";
+      OTHERWISE
+        SET pos TO n - 1;
+        SET was_done TO is_done(lines[pos]);
+        WHEN was_done = want_done THEN
+          WHEN want_done THEN
+            SHOW "already done: " + body(lines[pos]);
+          OTHERWISE
+            SHOW "already open: " + body(lines[pos]);
+          END;
+        OTHERWISE
+          WHEN want_done THEN
+            SET lines[pos] TO "[x] " + body(lines[pos]);
+          OTHERWISE
+            SET lines[pos] TO "[ ] " + body(lines[pos]);
+          END;
+          DO save(path, lines);
+          WHEN want_done THEN
+            SHOW "done: " + body(lines[pos]);
+          OTHERWISE
+            SHOW "reopened: " + body(lines[pos]);
+          END;
+        END;
+      END;
+    END;
+  END;
+END;
+
+MAKE cmd_remove WITH path TEXT, words LIST OF TEXT
+  WHEN COUNT(words) < 2 THEN
+    SHOW "usage: ezdo remove <n>";
+  OTHERWISE
+    WHEN NOT is_number(words[1]) THEN
+      SHOW "not a task number: " + words[1];
+    OTHERWISE
+      SET n TO CAST words[1] AS INTEGER;
+      SET lines TO load(path);
+      WHEN n < 1 OR n > COUNT(lines) THEN
+        SHOW "no task " + n + " (there are " + COUNT(lines) + ")";
+      OTHERWISE
+        SET pos TO n - 1;
+        SET task TO body(lines[pos]);
+        SET lines TO without(lines, pos);
+        DO save(path, lines);
+        SHOW "removed: " + task;
+      END;
+    END;
+  END;
+END;
+
+MAKE cmd_clear WITH path TEXT
+  SET lines TO load(path);
+  SET n TO COUNT(lines);
+  DO save(path, split_lines(""));
+  WHEN n = 0 THEN
+    SHOW "nothing to clear";
+  OTHERWISE
+    SHOW "cleared " + n + " task(s)";
+  END;
+END;
+
+MAKE run WITH path TEXT, words LIST OF TEXT
+  WHEN COUNT(words) = 0 THEN
+    DO show_help();
+  OTHERWISE
+    SET cmd TO LOWER(words[0]);
+    WHEN cmd = "help" OR cmd = "--help" OR cmd = "-h" THEN
+      DO show_help();
+    OTHERWISE
+      WHEN cmd = "add" THEN
+        DO cmd_add(path, words);
+      OTHERWISE
+        WHEN cmd = "list" OR cmd = "ls" THEN
+          DO cmd_list(path, words);
+        OTHERWISE
+          WHEN cmd = "done" THEN
+            DO cmd_status(path, words, YES);
+          OTHERWISE
+            WHEN cmd = "undone" OR cmd = "open" THEN
+              DO cmd_status(path, words, NO);
+            OTHERWISE
+              WHEN cmd = "remove" OR cmd = "rm" THEN
+                DO cmd_remove(path, words);
+              OTHERWISE
+                WHEN cmd = "clear" THEN
+                  DO cmd_clear(path);
+                OTHERWISE
+                  SHOW "unknown command: " + words[0];
+                  SHOW "try 'ezdo help'";
+                END;
+              END;
+            END;
+          END;
+        END;
+      END;
+    END;
+  END;
+END;
+
+-- ---------- entry point ----------
+
+SET db TO ".ezdo";
+SET start TO 0;
+WHEN COUNT(ARGS) >= 2 AND (ARGS[0] = "--file" OR ARGS[0] = "-f") THEN
+  SET db TO ARGS[1];
+  SET start TO 2;
+END;
+
+SET words TO [];
+SET i TO start;
+WHILE i < COUNT(ARGS)
+  ADD ARGS[i] TO words;
+  SET i TO i + 1;
+END;
+
+DO run(db, words);

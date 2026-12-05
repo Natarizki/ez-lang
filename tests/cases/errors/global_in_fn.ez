@@ -1,0 +1,4 @@
+SET g TO 1;
+MAKE f
+  SHOW g;
+END;

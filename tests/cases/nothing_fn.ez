@@ -1,0 +1,5 @@
+MAKE f
+  SHOW "hi";
+END;
+SET x TO f();
+SHOW x;

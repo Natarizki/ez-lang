@@ -1,0 +1,3 @@
+FOR EACH i FROM "a" TO 3
+  SHOW i;
+END;

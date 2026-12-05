@@ -1,0 +1,5 @@
+CREATE TYPE p (x INTEGER);
+CREATE TYPE q (y INTEGER);
+MAKE make_q AS p
+  GIVE q(1);
+END;

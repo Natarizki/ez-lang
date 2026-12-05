@@ -1,0 +1,7 @@
+CREATE TYPE p (x INTEGER);
+MAKE p.f
+  SHOW 1;
+END;
+MAKE p.f
+  SHOW 2;
+END;

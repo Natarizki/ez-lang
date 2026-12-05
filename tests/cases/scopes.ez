@@ -1,0 +1,14 @@
+SET total TO 0;
+WHEN YES THEN
+  SET total TO total + 1;
+END;
+FOR EACH i FROM 1 TO 3
+  SET total TO total + i;
+END;
+SHOW total;
+
+SET n TO 0;
+WHILE n < 2
+  SET n TO n + 1;
+END;
+SHOW n;

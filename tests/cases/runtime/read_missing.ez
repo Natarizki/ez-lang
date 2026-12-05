@@ -1,0 +1,2 @@
+SET x TO READ_FILE("no_such_file_xyz.txt");
+SHOW x;

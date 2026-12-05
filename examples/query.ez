@@ -1,0 +1,25 @@
+-- query.ez -- tables with INSERT and SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT
+CREATE TABLE people (name TEXT, age INTEGER, city TEXT);
+INSERT INTO people VALUES ("Ada", 36, "London");
+INSERT INTO people VALUES ("Bob", 25, "Paris");
+INSERT INTO people VALUES ("Cara", 41, "London");
+INSERT INTO people VALUES ("Dan", 19, "Berlin");
+
+SHOW "everyone:";
+SELECT * FROM people;
+
+SHOW "adults:";
+SELECT name, age FROM people WHERE age >= 25;
+
+SHOW "sorted by name:";
+SELECT name FROM people ORDER BY name;
+
+SHOW "oldest first, top 2:";
+SELECT name, age FROM people ORDER BY age DESC LIMIT 2;
+
+SHOW "Londoners:";
+SELECT name FROM people WHERE city = "London" ORDER BY age;
+
+SHOW "how many:";
+SELECT COUNT(*) FROM people;
+SELECT COUNT(*) FROM people WHERE age > 30;

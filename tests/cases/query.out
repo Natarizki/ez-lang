@@ -1,0 +1,34 @@
+name | age | city
+Ada | 36 | London
+Bob | 25 | Paris
+Cara | 41 | London
+Dan | 19 | Berlin
+name | age
+Ada | 36
+Bob | 25
+Cara | 41
+name
+Ada
+Bob
+Cara
+Dan
+name | age
+Cara | 41
+Ada | 36
+Bob | 25
+Dan | 19
+name
+Ada
+Bob
+name
+Ada
+Cara
+4
+2
+2
+item | cost
+coffee | 3.75
+tea | 2.5
+name
+Ada
+Cara

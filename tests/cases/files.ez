@@ -1,0 +1,5 @@
+SET p TO "tests/.tmp/ez_files_test.txt";
+DO WRITE_FILE(p, "first\n");
+DO APPEND_FILE(p, "second\n");
+SHOW READ_FILE(p);
+SHOW LEN(READ_FILE(p));

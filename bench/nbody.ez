@@ -1,0 +1,137 @@
+-- nbody.ez — the CLBG N-body kinetic-energy benchmark, with records + methods.
+--
+--   ./ez run bench/nbody.ez [steps]
+--
+-- Default 10000 steps (CLBG expected -0.169075164 / -0.169016441).
+-- The planets are CREATE TYPE records; gravity, motion and energy are methods.
+-- Objects are references, so pull() mutates both bodies in place.
+
+CREATE TYPE body (
+  x DECIMAL, y DECIMAL, z DECIMAL,
+  vx DECIMAL, vy DECIMAL, vz DECIMAL,
+  mass DECIMAL
+);
+
+MAKE body.pull WITH other body, dt DECIMAL
+  SET dx TO SELF.x - other.x;
+  SET dy TO SELF.y - other.y;
+  SET dz TO SELF.z - other.z;
+  SET inv TO 1.0 / SQRT(dx * dx + dy * dy + dz * dz);
+  SET mag TO inv * inv * inv * dt;
+  SET SELF.vx TO SELF.vx - dx * other.mass * mag;
+  SET SELF.vy TO SELF.vy - dy * other.mass * mag;
+  SET SELF.vz TO SELF.vz - dz * other.mass * mag;
+  SET other.vx TO other.vx + dx * SELF.mass * mag;
+  SET other.vy TO other.vy + dy * SELF.mass * mag;
+  SET other.vz TO other.vz + dz * SELF.mass * mag;
+END;
+
+MAKE body.move WITH dt DECIMAL
+  SET SELF.x TO SELF.x + SELF.vx * dt;
+  SET SELF.y TO SELF.y + SELF.vy * dt;
+  SET SELF.z TO SELF.z + SELF.vz * dt;
+END;
+
+MAKE body.kinetic AS DECIMAL
+  GIVE 0.5 * SELF.mass *
+       (SELF.vx * SELF.vx + SELF.vy * SELF.vy + SELF.vz * SELF.vz);
+END;
+
+MAKE body.potential WITH other body AS DECIMAL
+  SET dx TO SELF.x - other.x;
+  SET dy TO SELF.y - other.y;
+  SET dz TO SELF.z - other.z;
+  GIVE (SELF.mass * other.mass) / SQRT(dx * dx + dy * dy + dz * dz);
+END;
+
+MAKE advance WITH b0 body, b1 body, b2 body, b3 body, b4 body, dt DECIMAL
+  DO b0.pull(b1, dt);
+  DO b0.pull(b2, dt);
+  DO b0.pull(b3, dt);
+  DO b0.pull(b4, dt);
+  DO b1.pull(b2, dt);
+  DO b1.pull(b3, dt);
+  DO b1.pull(b4, dt);
+  DO b2.pull(b3, dt);
+  DO b2.pull(b4, dt);
+  DO b3.pull(b4, dt);
+
+  DO b0.move(dt);
+  DO b1.move(dt);
+  DO b2.move(dt);
+  DO b3.move(dt);
+  DO b4.move(dt);
+END;
+
+MAKE energy WITH b0 body, b1 body, b2 body, b3 body, b4 body AS DECIMAL
+  SET e TO b0.kinetic() + b1.kinetic() + b2.kinetic() + b3.kinetic() + b4.kinetic();
+  SET e TO e - b0.potential(b1) - b0.potential(b2) - b0.potential(b3) - b0.potential(b4);
+  SET e TO e - b1.potential(b2) - b1.potential(b3) - b1.potential(b4);
+  SET e TO e - b2.potential(b3) - b2.potential(b4);
+  SET e TO e - b3.potential(b4);
+  GIVE e;
+END;
+
+SET pi TO 3.141592653589793;
+SET solar_mass TO 4.0 * pi * pi;
+SET days_per_year TO 365.24;
+SET dt TO 0.01;
+
+SET sun TO body(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, solar_mass);
+
+SET jupiter TO body(
+  4.84143144246472090,
+  -1.16032004402742839,
+  -0.103622044471123109,
+  1.66007664274403694e-3 * days_per_year,
+  7.69901118419740425e-3 * days_per_year,
+  -6.90460016972063023e-5 * days_per_year,
+  9.54791938424326609e-4 * solar_mass);
+
+SET saturn TO body(
+  8.34336671824457987,
+  4.12479856412430479,
+  -0.403523417114321381,
+  -2.76742510726862411e-3 * days_per_year,
+  4.99852801234917238e-3 * days_per_year,
+  2.30417297573763929e-5 * days_per_year,
+  2.85885980666130812e-4 * solar_mass);
+
+SET uranus TO body(
+  1.28943695621391310e+1,
+  -1.51111514016986312e+1,
+  -2.23307578892655734e-1,
+  2.96460137564761618e-3 * days_per_year,
+  2.37847173959480950e-3 * days_per_year,
+  -2.96589568540237556e-5 * days_per_year,
+  4.36624404335156298e-5 * solar_mass);
+
+SET neptune TO body(
+  1.53796971148509165e+1,
+  -2.59193146099879641e+1,
+  1.79258772950371181e-1,
+  2.68067772490389322e-3 * days_per_year,
+  1.62824170038242295e-3 * days_per_year,
+  -9.51592254519715870e-5 * days_per_year,
+  5.15138902046611451e-5 * solar_mass);
+
+SET px TO sun.vx * sun.mass + jupiter.vx * jupiter.mass + saturn.vx * saturn.mass +
+          uranus.vx * uranus.mass + neptune.vx * neptune.mass;
+SET py TO sun.vy * sun.mass + jupiter.vy * jupiter.mass + saturn.vy * saturn.mass +
+          uranus.vy * uranus.mass + neptune.vy * neptune.mass;
+SET pz TO sun.vz * sun.mass + jupiter.vz * jupiter.mass + saturn.vz * saturn.mass +
+          uranus.vz * uranus.mass + neptune.vz * neptune.mass;
+SET sun.vx TO -px / solar_mass;
+SET sun.vy TO -py / solar_mass;
+SET sun.vz TO -pz / solar_mass;
+
+SET steps TO 10000;
+WHEN COUNT(ARGS) >= 1 THEN
+  SET steps TO CAST ARGS[0] AS INTEGER;
+END;
+
+SHOW energy(sun, jupiter, saturn, uranus, neptune);
+FOR EACH step FROM 1 TO steps
+  DO advance(sun, jupiter, saturn, uranus, neptune, dt);
+END;
+SHOW energy(sun, jupiter, saturn, uranus, neptune);

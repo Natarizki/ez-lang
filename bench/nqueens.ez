@@ -1,0 +1,42 @@
+-- nqueens.ez — count N-Queens solutions by backtracking.
+--
+--   ./ez run bench/nqueens.ez [n]
+--
+-- Default n = 11 (2680 solutions).  queens[] is preallocated; each recursion
+-- level overwrites its own slot, so no POP operation is needed.
+
+MAKE place WITH row INTEGER, n INTEGER, queens LIST OF INTEGER AS INTEGER
+  WHEN row = n THEN
+    GIVE 1;
+  END;
+
+  SET total TO 0;
+  FOR EACH col FROM 0 TO n - 1
+    SET ok TO YES;
+    FOR EACH r FROM 0 TO row - 1
+      SET qc TO queens[r];
+      WHEN qc = col OR ABS(qc - col) = row - r THEN
+        SET ok TO NO;
+      END;
+    END;
+
+    WHEN ok THEN
+      SET queens[row] TO col;
+      SET total TO total + place(row + 1, n, queens);
+    END;
+  END;
+
+  GIVE total;
+END;
+
+SET n TO 11;
+WHEN COUNT(ARGS) >= 1 THEN
+  SET n TO CAST ARGS[0] AS INTEGER;
+END;
+
+SET queens TO [];
+FOR EACH i FROM 0 TO n - 1
+  ADD 0 TO queens;
+END;
+
+SHOW place(0, n, queens);

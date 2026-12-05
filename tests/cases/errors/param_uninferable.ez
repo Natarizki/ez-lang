@@ -1,0 +1,3 @@
+MAKE h WITH a
+  SHOW "hi";
+END;

@@ -1,0 +1,4 @@
+MAKE f WITH xs LIST OF TEXT
+  SHOW COUNT(xs);
+END;
+DO f([1]);

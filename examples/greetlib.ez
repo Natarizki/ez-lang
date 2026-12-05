@@ -1,0 +1,3 @@
+MAKE greet WITH name TEXT
+  SHOW "Hello, " + name + "!";
+END;

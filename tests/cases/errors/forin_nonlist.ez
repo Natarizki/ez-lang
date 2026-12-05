@@ -1,0 +1,4 @@
+SET x TO 0;
+FOR EACH i IN x
+  SHOW i;
+END;

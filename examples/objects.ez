@@ -1,0 +1,30 @@
+CREATE TYPE point (x INTEGER, y INTEGER);
+
+MAKE point.move WITH dx INTEGER, dy INTEGER
+  SET SELF.x TO SELF.x + dx;
+  SET SELF.y TO SELF.y + dy;
+END;
+
+MAKE point.length AS DECIMAL
+  GIVE SQRT(SELF.x * SELF.x + SELF.y * SELF.y);
+END;
+
+MAKE point.shifted WITH dx INTEGER AS point
+  GIVE point(SELF.x + dx, SELF.y);
+END;
+
+SET p TO point(3, 4);
+SHOW p;
+SHOW p.x;
+SHOW p.y;
+
+DO p.move(1, 2);
+SHOW p;
+SHOW p.length();
+
+SET p.x TO 0;
+SHOW p;
+
+SET q TO p.shifted(10);
+SHOW q;
+SHOW p;

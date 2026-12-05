@@ -1,0 +1,2 @@
+SET xs TO [1];
+SET xs[5] TO 2;

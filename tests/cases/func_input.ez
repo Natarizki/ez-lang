@@ -1,0 +1,7 @@
+MAKE ask_name AS TEXT
+  SET name TO "";
+  ASK "Name? " INTO name;
+  GIVE "Hello, " + name;
+END;
+
+SHOW ask_name();

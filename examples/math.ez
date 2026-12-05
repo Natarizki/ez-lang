@@ -1,0 +1,28 @@
+-- math.ez -- numbers, casts and comparisons
+SET a TO 7;
+SET b TO 2;
+
+SHOW a + b;
+SHOW a - b;
+SHOW a * b;
+SHOW a / b;
+SHOW a DIV b;
+SHOW a % b;
+
+SET price TO 19.99;
+SET qty TO 3;
+SHOW price * qty;
+
+SHOW 7 / 2;
+SHOW 7 DIV 2;
+SHOW 7 MOD 2;
+
+SHOW CAST 3.9 AS INTEGER;
+SHOW CAST "42" AS INTEGER;
+SHOW CAST 5 AS TEXT;
+SHOW CAST "YES" AS YESNO;
+
+SHOW 5 > 3;
+SHOW "abc" < "abd";
+SHOW YES AND NO;
+SHOW NOT NO;

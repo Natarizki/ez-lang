@@ -1,0 +1,3 @@
+MAKE f
+  CREATE TYPE p (x INTEGER);
+END;

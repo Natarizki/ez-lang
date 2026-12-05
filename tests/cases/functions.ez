@@ -1,0 +1,21 @@
+MAKE add_two WITH a INTEGER, b INTEGER AS INTEGER
+  GIVE a + b;
+END;
+
+MAKE twice WITH x
+  GIVE x * 2;
+END;
+
+MAKE greet WITH name
+  GIVE "Hi " + name;
+END;
+
+MAKE show_it WITH v
+  SHOW v;
+END;
+
+SHOW add_two(2, 3);
+SHOW twice(21);
+SHOW greet("Ada");
+DO show_it("side effect");
+DO add_two(1, 2);

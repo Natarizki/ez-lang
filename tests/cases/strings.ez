@@ -1,0 +1,7 @@
+SET name TO "Ada";
+SHOW "Hello, " + name + "!";
+SHOW "line1\nline2";
+SHOW "tab\there";
+SHOW "quote: \" and backslash: \\";
+SHOW 'single quoted';
+SHOW "empty:" + "";

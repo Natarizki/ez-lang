@@ -1,0 +1,66 @@
+-- spectral-norm.ez — the CLBG spectral-norm benchmark.
+--
+--   ./ez run bench/spectral-norm.ez [n]
+--
+-- Default n = 200 (expected 1.274223601).  A(i, j) is evaluated on the fly,
+-- so no n-by-n matrix is ever stored; the vectors are LIST OF DECIMAL.
+
+MAKE A WITH i INTEGER, j INTEGER AS INTEGER
+  SET s TO i + j;
+  GIVE (s * (s + 1)) DIV 2 + i + 1;
+END;
+
+MAKE mult_av WITH v LIST OF DECIMAL, out LIST OF DECIMAL, n INTEGER
+  FOR EACH i FROM 0 TO n - 1
+    SET sum TO 0.0;
+    FOR EACH j FROM 0 TO n - 1
+      SET sum TO sum + v[j] / A(i, j);
+    END;
+    SET out[i] TO sum;
+  END;
+END;
+
+MAKE mult_atv WITH v LIST OF DECIMAL, out LIST OF DECIMAL, n INTEGER
+  FOR EACH i FROM 0 TO n - 1
+    SET sum TO 0.0;
+    FOR EACH j FROM 0 TO n - 1
+      SET sum TO sum + v[j] / A(j, i);
+    END;
+    SET out[i] TO sum;
+  END;
+END;
+
+MAKE mult_atav WITH v LIST OF DECIMAL, out LIST OF DECIMAL,
+                    tmp LIST OF DECIMAL, n INTEGER
+  DO mult_av(v, tmp, n);
+  DO mult_atv(tmp, out, n);
+END;
+
+MAKE dot WITH a LIST OF DECIMAL, b LIST OF DECIMAL, n INTEGER AS DECIMAL
+  SET sum TO 0.0;
+  FOR EACH i FROM 0 TO n - 1
+    SET sum TO sum + a[i] * b[i];
+  END;
+  GIVE sum;
+END;
+
+SET n TO 200;
+WHEN COUNT(ARGS) >= 1 THEN
+  SET n TO CAST ARGS[0] AS INTEGER;
+END;
+
+SET u TO [];
+SET v TO [];
+SET tmp TO [];
+FOR EACH i FROM 0 TO n - 1
+  ADD 1.0 TO u;
+  ADD 0.0 TO v;
+  ADD 0.0 TO tmp;
+END;
+
+FOR EACH iter FROM 1 TO 10
+  DO mult_atav(u, v, tmp, n);
+  DO mult_atav(v, u, tmp, n);
+END;
+
+SHOW SQRT(dot(u, v, n) / dot(v, v, n));

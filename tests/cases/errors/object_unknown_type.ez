@@ -1,0 +1,3 @@
+MAKE f WITH a nope
+  SHOW 1;
+END;

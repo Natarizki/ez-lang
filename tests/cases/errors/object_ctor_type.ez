@@ -1,0 +1,2 @@
+CREATE TYPE p (x INTEGER);
+SET a TO p("hi");

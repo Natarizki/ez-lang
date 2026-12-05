@@ -1,0 +1,7 @@
+SHOW 1 + 2 * 3;
+SHOW (1 + 2) * 3;
+SHOW 2 + 3 = 5;
+SHOW NOT 1 = 2;
+SHOW -3 + 5;
+SHOW 10 - 2 - 3;
+SHOW 2 * 3 + 4 * 5;

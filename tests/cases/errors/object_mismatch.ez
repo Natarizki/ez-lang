@@ -1,0 +1,4 @@
+CREATE TYPE p (x INTEGER);
+CREATE TYPE q (y INTEGER);
+SET a TO p(1);
+SET a TO q(2);
