@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Energetic Z — tutorial</title>
+  <meta name="description" content="Learn Energetic Z, a tiny SQL-flavored language that transpiles to C. Fourteen hands-on lessons from SET and SHOW to records and a real CLI app.">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ez-theme");
+        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+      } catch (_) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to lesson</a>
+
+  <header class="topbar">
+    <a class="brand" href="#/welcome" aria-label="Energetic Z tutorial home">
+      <span class="brand-mark" aria-hidden="true">Z</span>
+      <span class="brand-name">Energetic <strong>Z</strong></span>
+      <span class="brand-tag">tutorial</span>
+    </a>
+
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+      <input id="search" type="search" placeholder="Filter lessons…" autocomplete="off" spellcheck="false" aria-label="Filter lessons">
+      <kbd>/</kbd>
+    </label>
+
+    <nav class="top-actions" aria-label="Site links">
+      <a class="icon-btn github-link" href="https://github.com/Natarizki/ez-lang" target="_blank" rel="noreferrer" aria-label="ez-lang on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.19-3.37-1.19-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.8c.85 0 1.7.11 2.5.34 1.9-1.29 2.74-1.02 2.74-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.73c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"></path></svg>
+      </a>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch colour theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z"></path></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+      <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-label="Open lesson menu" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+    </nav>
+  </header>
+
+  <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Lessons">
+      <div class="sidebar-inner">
+        <section class="progress-card" aria-label="Course progress">
+          <div class="progress-card-top">
+            <span>Your progress</span>
+            <strong id="progress-count">0 / 0</strong>
+          </div>
+          <div class="progress-rail"><span id="progress-fill"></span></div>
+          <p id="progress-note">Pick a lesson and start typing.</p>
+        </section>
+
+        <nav id="lesson-nav" class="lesson-nav"></nav>
+
+        <div class="sidebar-foot">
+          <p>Written in C11. Transpiles to C. Runs native.</p>
+          <a href="https://github.com/Natarizki/ez-lang" target="_blank" rel="noreferrer">Source, examples &amp; benchmarks <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" class="main">
+      <article id="content" class="prose" tabindex="-1">
+        <div class="loading">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading the first lesson…</p>
+        </div>
+      </article>
+
+      <footer class="page-foot">
+        <span>Energetic Z · <span id="year">2026</span></span>
+        <span>Built with the language it teaches.</span>
+      </footer>
+    </main>
+  </div>
+
+  <noscript>
+    <div class="noscript">
+      <h1>Energetic Z tutorial</h1>
+      <p>This tutorial needs JavaScript for lesson navigation. You can read the same material in the
+        <a href="https://github.com/Natarizki/ez-lang#readme">project README</a>.</p>
+    </div>
+  </noscript>
+
+  <script src="lessons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

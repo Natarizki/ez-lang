@@ -49,6 +49,19 @@ The C compiler is taken from `$CC` (default: `cc`).
 
 ---
 
+## Tutorial
+
+New to the language? The **[fourteen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, and the `ezdo` CLI.
+
+The site is plain HTML, CSS and JavaScript. Its source lives in [`docs/`](docs/) and is published with GitHub Pages. Preview it locally with:
+
+```console
+$ python3 -m http.server -d docs
+# open http://localhost:8000
+```
+
+---
+
 ## The language
 
 Keywords are case-insensitive, so `SET`, `set` and `Set` all work. Names are case-sensitive. Statements end with `;`. Comments start with `--` or live between `/*` and `*/`.
@@ -719,6 +732,7 @@ ez-lang/
 ├── tools/embed.c   embeds the runtime into the compiler
 ├── examples/       hello, math, ask, temperature, fizzbuzz, factorial, tables, list, primes, query, builtins, files, args, trycatch, use, objects
 ├── apps/           complete programs written in ez-lang (ezdo task manager)
+├── docs/           static tutorial site published with GitHub Pages
 ├── bench/          CLBG-derived benchmark programs, expected outputs and run.sh
 ├── tests/          golden tests, compile-error tests, runtime-error tests
 └── README.md

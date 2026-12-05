@@ -1,0 +1,92 @@
+## What you need
+
+Energetic Z is written in C11 and has no dependencies beyond a C compiler and `make`.
+
+- A POSIX-ish terminal (Linux, macOS, Termux, WSL, the usual suspects)
+- `cc` or `clang` on your `PATH`
+- `make`
+
+Check that a compiler is available:
+
+```console
+$ cc --version
+```
+
+## Build the compiler
+
+```console
+$ git clone https://github.com/Natarizki/ez-lang.git
+$ cd ez-lang
+$ make
+```
+
+That produces one important file: `./ez`. It embeds the runtime, so you can copy it anywhere and keep using it.
+
+```console
+$ ./ez version
+ez 0.6.0 - Energetic Z
+```
+
+> **Use another compiler:** `ez` calls `$CC` when compiling generated C. Try `CC=clang make` or `CC=gcc make`.
+
+## Write your first program
+
+Create `hello.ez`:
+
+```ez
+-- hello.ez
+SET name TO "World";
+SHOW "Hello, " + name + "!";
+```
+
+Run it:
+
+```console
+$ ./ez run hello.ez
+Hello, World!
+```
+
+`ez run` compiles the program, caches the native binary, and executes it. Edit the source and the cache key changes, so the next run recompiles automatically. The cache lives in `~/.cache/ez` (or `$XDG_CACHE_HOME/ez`).
+
+## The four commands you will use
+
+| Command | What it does |
+|---|---|
+| `ez run file.ez [args...]` | Compile, cache and run |
+| `ez build file.ez -o app` | Produce a standalone binary |
+| `ez check file.ez` | Parse and type-check without compiling |
+| `ez c file.ez` | Print the generated C source |
+
+Build `hello.ez` as a normal executable:
+
+```console
+$ ./ez build hello.ez -o hello
+$ ./hello
+Hello, World!
+```
+
+Look at the C that came out:
+
+```console
+$ ./ez c hello.ez | head
+```
+
+The generated file is ordinary C with `#line` markers that point back at `hello.ez`. If the C compiler complains, the message still points at your ez-lang source.
+
+## One more example
+
+```ez
+SET planet TO "Mars";
+SET moons TO 2;
+
+SHOW planet, "has", moons, "moons.";
+```
+
+```console
+$ ./ez run mars.ez
+Mars has 2 moons.
+```
+
+`SHOW` separates values with spaces and ends the line with a newline. That is the whole printing model.
+
+> **Try it:** change `name` to your own name, run the program, then run `./ez check hello.ez` to see the type checker succeed quietly.
