@@ -18,6 +18,7 @@
   var progressNote = document.getElementById("progress-note");
   var themeToggle = document.getElementById("theme-toggle");
   var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var printBtn = document.getElementById("print-btn");
   var menuToggle = document.getElementById("menu-toggle");
   var overlay = document.getElementById("overlay");
   var root = document.documentElement;
@@ -382,13 +383,13 @@
         '<span class="eyebrow">The official tutorial</span>' +
         "<h1>Talk to your computer<br><span class=\"accent\">in SQL.</span></h1>" +
         '<p class="hero-lede">Energetic Z is a tiny, SQL-flavored language that compiles to C. ' +
-        "Learn the whole thing in fourteen short, hands-on lessons — then build a real command-line app.</p>" +
+        "Learn the whole thing in seventeen short, hands-on lessons — then build a real command-line app.</p>" +
         '<div class="hero-actions">' +
           '<a class="btn btn-primary" href="#/install">Start the tutorial <span aria-hidden="true">→</span></a>' +
           '<a class="btn" href="https://github.com/Natarizki/ez-lang" target="_blank" rel="noreferrer">View on GitHub</a>' +
         "</div>" +
         '<ul class="hero-stats">' +
-          "<li><strong>14</strong>short lessons</li>" +
+          "<li><strong>17</strong>short lessons</li>" +
           "<li><strong>C11</strong>compiler</li>" +
           "<li><strong>0</strong>dependencies</li>" +
         "</ul>" +
@@ -607,6 +608,12 @@
     if (themeMeta) themeMeta.setAttribute("content", next === "dark" ? "#080c0a" : "#f6f8f1");
     try { localStorage.setItem("ez-theme", next); } catch (_) { /* ignore */ }
   });
+
+  if (printBtn) {
+    printBtn.addEventListener("click", function () {
+      window.print();
+    });
+  }
 
   searchEl.addEventListener("input", function () {
     renderNav(searchEl.value);

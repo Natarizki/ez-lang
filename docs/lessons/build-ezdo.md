@@ -114,7 +114,7 @@ $ ./ezdo list
   1. [ ] Try Energetic Z
 ```
 
-The binary contains the whole runtime. Copy it to another machine and it keeps working.
+The binary contains the whole runtime. Copy it to another machine with the same OS and CPU architecture, and it keeps working without `ez` installed.
 
 ## Extend it
 

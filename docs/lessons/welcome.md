@@ -34,7 +34,8 @@ This course starts at `SET` and ends with a working CLI. Along the way you will 
 3. Functions, recursion, lists and SQL-style tables
 4. Text builtins, file I/O, `TRY` / `CATCH`, `ARGS` and `USE`
 5. Records, methods, `SELF` and reference semantics
-6. **ezdo** — the task manager that ships in `apps/todo.ez`
+6. Debugging, the generated C, performance and testing
+7. **ezdo** — the task manager that ships in `apps/todo.ez`
 
 Every lesson has runnable code. Copy a block, save it as `lesson.ez`, and run it with `./ez run lesson.ez`.
 

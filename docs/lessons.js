@@ -87,6 +87,27 @@ window.EZ_COURSE = {
       blurb: "CREATE TYPE, constructors, fields, SELF, methods and reference semantics."
     },
     {
+      slug: "debugging",
+      group: "Under the hood",
+      title: "Debugging and compiler errors",
+      minutes: 7,
+      blurb: "Read error messages, use ez check, follow suggestions, and catch runtime failures."
+    },
+    {
+      slug: "generated-c",
+      group: "Under the hood",
+      title: "The generated C and performance",
+      minutes: 8,
+      blurb: "See what ez emits, how the cache works, and how the benchmarks are measured."
+    },
+    {
+      slug: "testing",
+      group: "Under the hood",
+      title: "Testing your programs",
+      minutes: 7,
+      blurb: "Golden-output tests, error tests, integration checks, and a workflow you can copy."
+    },
+    {
       slug: "build-ezdo",
       group: "Put it together",
       title: "Capstone: build ezdo",

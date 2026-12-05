@@ -51,7 +51,7 @@ The C compiler is taken from `$CC` (default: `cc`).
 
 ## Tutorial
 
-New to the language? The **[fourteen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, and the `ezdo` CLI.
+New to the language? The **[seventeen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, debugging, performance, testing, and the `ezdo` CLI.
 
 The site is plain HTML, CSS and JavaScript. Its source lives in [`docs/`](docs/) and is published with GitHub Pages. Preview it locally with:
 

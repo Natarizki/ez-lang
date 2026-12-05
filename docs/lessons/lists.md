@@ -99,6 +99,6 @@ Lists are mutable and passed by reference, so a function can change the caller's
 
 - Nested lists are not supported.
 - `ASK` cannot read into a list.
-- There is no `REMOVE` builtin. To delete an element, build a new list without it (ezdo does exactly this in lesson 13).
+- There is no `REMOVE` builtin. To delete an element, build a new list without it (ezdo does exactly this in lesson 16).
 
 > **Try it:** build a list of the squares from 1 to 10, then print only the even squares using `MOD`.

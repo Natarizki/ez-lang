@@ -55,7 +55,7 @@ second line
 bytes: 23
 ```
 
-`READ_FILE` returns the **whole** file as one `TEXT`. To work line by line, split it yourself with `SUBSTR` — or borrow the `split_lines` function from ezdo in lesson 13.
+`READ_FILE` returns the **whole** file as one `TEXT`. To work line by line, split it yourself with `SUBSTR` — or borrow the `split_lines` function from ezdo in lesson 16.
 
 A missing or unreadable file raises a runtime error. The next lesson shows how to catch it.
 

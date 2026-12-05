@@ -20,7 +20,7 @@ $ cd ez-lang
 $ make
 ```
 
-That produces one important file: `./ez`. It embeds the runtime, so you can copy it anywhere and keep using it.
+That produces one important file: `./ez`. It embeds the runtime, so you can copy it to another machine with the same OS and architecture and keep using it.
 
 ```console
 $ ./ez version
@@ -89,4 +89,4 @@ Mars has 2 moons.
 
 `SHOW` separates values with spaces and ends the line with a newline. That is the whole printing model.
 
-> **Try it:** change `name` to your own name, run the program, then run `./ez check hello.ez` to see the type checker succeed quietly.
+> **Try it:** change `name` to your own name, run the program, then run `./ez check hello.ez` to see the type checker print `ok: hello.ez` without compiling anything.
