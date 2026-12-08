@@ -390,6 +390,54 @@ static void gen_builtin(Cg *cg, Expr *e, Buf *b) {
       gen_as(cg, BIARG(0), TY_DEC, b);
       buf_add(b, ")");
       break;
+    case BI_SIN:
+      buf_add(b, "sin(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_COS:
+      buf_add(b, "cos(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_TAN:
+      buf_add(b, "tan(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_ASIN:
+      buf_add(b, "asin(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_ACOS:
+      buf_add(b, "acos(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_ATAN:
+      buf_add(b, "atan(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_ATAN2:
+      buf_add(b, "atan2(");
+      gen_as(cg, BIARG(0), TY_DEC, b);
+      buf_add(b, ", ");
+      gen_as(cg, BIARG(1), TY_DEC, b);
+      buf_add(b, ")");
+      break;
+    case BI_PI:
+      buf_add(b, "3.14159265358979323846");
+      break;
+    case BI_RANDOM:
+      buf_add(b, "ez_random_dec()");
+      break;
+    case BI_RANDOM_INT:
+      buf_add(b, "ez_random_int(");
+      gen_as(cg, BIARG(0), TY_INT, b);
+      buf_add(b, ")");
+      break;
     case BI_MIN:
     case BI_MAX: {
       const char *fn;

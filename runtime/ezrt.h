@@ -133,6 +133,10 @@ int64_t ez_max_int(int64_t a, int64_t b);
 double ez_min_dec(double a, double b);
 double ez_max_dec(double a, double b);
 
+/* random builtins */
+double ez_random_dec(void);
+int64_t ez_random_int(int64_t bound);
+
 /* file builtins */
 EzStr *ez_read_file(EzStr *path);
 void ez_write_file(EzStr *path, EzStr *text);

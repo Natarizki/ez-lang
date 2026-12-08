@@ -283,6 +283,11 @@ static const BuiltinInfo builtins[] = {
   {"ROUND", BI_ROUND, 1},       {"MIN", BI_MIN, 2},
   {"MAX", BI_MAX, 2},           {"READ_FILE", BI_READ_FILE, 1},
   {"WRITE_FILE", BI_WRITE_FILE, 2}, {"APPEND_FILE", BI_APPEND_FILE, 2},
+  {"SIN", BI_SIN, 1},           {"COS", BI_COS, 1},
+  {"TAN", BI_TAN, 1},           {"ASIN", BI_ASIN, 1},
+  {"ACOS", BI_ACOS, 1},         {"ATAN", BI_ATAN, 1},
+  {"ATAN2", BI_ATAN2, 2},       {"PI", BI_PI, 0},
+  {"RANDOM", BI_RANDOM, 0},     {"RANDOM_INT", BI_RANDOM_INT, 1},
 };
 
 static Builtin builtin_find(const char *name) {
@@ -393,6 +398,25 @@ static EzType infer_builtin(Ctx *c, Expr *e, Builtin bi) {
       if (n > 0) bi_arg(c, e, bi, 0, TY_TEXT);
       if (n > 1) bi_arg(c, e, bi, 1, TY_TEXT);
       return TY_NOTHING;
+    case BI_SIN:
+    case BI_COS:
+    case BI_TAN:
+    case BI_ASIN:
+    case BI_ACOS:
+    case BI_ATAN:
+      if (n > 0) bi_num_arg(c, e, bi, 0);
+      return TY_DEC;
+    case BI_ATAN2:
+      if (n > 0) bi_num_arg(c, e, bi, 0);
+      if (n > 1) bi_num_arg(c, e, bi, 1);
+      return TY_DEC;
+    case BI_PI:
+      return TY_DEC;
+    case BI_RANDOM:
+      return TY_DEC;
+    case BI_RANDOM_INT:
+      if (n > 0) bi_num_arg(c, e, bi, 0);
+      return TY_INT;
     case BI_NONE:
     default:
       return TY_UNKNOWN;

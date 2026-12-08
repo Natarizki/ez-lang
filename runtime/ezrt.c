@@ -308,6 +308,33 @@ int64_t ez_max_int(int64_t a, int64_t b) { return a > b ? a : b; }
 double ez_min_dec(double a, double b) { return a < b ? a : b; }
 double ez_max_dec(double a, double b) { return a > b ? a : b; }
 
+/* ---------- random builtins ---------- */
+
+static uint64_t ez_rand_state = 0x9e3779b97f4a7c15ULL;
+
+static uint64_t ez_rand64(void) {
+  ez_rand_state ^= ez_rand_state >> 12;
+  ez_rand_state ^= ez_rand_state << 25;
+  ez_rand_state ^= ez_rand_state >> 27;
+  return ez_rand_state * 0x2545F4914F6CDD1DULL;
+}
+
+double ez_random_dec(void) {
+  return (double)ez_rand64() * (1.0 / 18446744073709551616.0);
+}
+
+int64_t ez_random_int(int64_t bound) {
+  if (bound <= 1) return 0;
+  uint64_t u = (uint64_t)bound;
+  uint64_t max = 18446744073709551615ULL;
+  uint64_t limit = max - (max % u);
+  uint64_t r;
+  do {
+    r = ez_rand64();
+  } while (r >= limit);
+  return (int64_t)(r % u);
+}
+
 /* ---------- file builtins ---------- */
 
 EzStr *ez_read_file(EzStr *path) {

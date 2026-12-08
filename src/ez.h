@@ -245,7 +245,17 @@ typedef enum {
   BI_MAX,
   BI_READ_FILE,
   BI_WRITE_FILE,
-  BI_APPEND_FILE
+  BI_APPEND_FILE,
+  BI_SIN,
+  BI_COS,
+  BI_TAN,
+  BI_ASIN,
+  BI_ACOS,
+  BI_ATAN,
+  BI_ATAN2,
+  BI_PI,
+  BI_RANDOM,
+  BI_RANDOM_INT
 } Builtin;
 
 typedef enum {
