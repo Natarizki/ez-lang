@@ -155,6 +155,7 @@
 
     value = value.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     value = value.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    value = value.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" style="max-width:100%;height:auto;">');
     value = value.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, href) {
       var external = /^https?:\/\//i.test(href);
       return '<a href="' + href + '"' + (external ? ' target="_blank" rel="noreferrer"' : "") + ">" + label + "</a>";
@@ -178,7 +179,9 @@
 
   var BUILTINS = [
     "LEN", "UPPER", "LOWER", "TRIM", "SUBSTR", "CONTAINS", "REPLACE", "ABS", "SQRT", "POW",
-    "FLOOR", "CEIL", "ROUND", "MIN", "MAX", "READ_FILE", "WRITE_FILE", "APPEND_FILE"
+    "FLOOR", "CEIL", "ROUND", "MIN", "MAX", "READ_FILE", "WRITE_FILE", "APPEND_FILE",
+    "WRITE_BYTES", "SIN", "COS", "TAN", "ASIN", "ACOS", "ATAN", "ATAN2", "PI", "RANDOM",
+    "RANDOM_INT"
   ];
 
   var TOKEN_RE = new RegExp(
@@ -383,7 +386,7 @@
         '<span class="eyebrow">The official tutorial</span>' +
         "<h1>Talk to your computer<br><span class=\"accent\">in SQL.</span></h1>" +
         '<p class="hero-lede">Energetic Z is a tiny, SQL-flavored language that compiles to C. ' +
-        "Learn the whole thing in seventeen short, hands-on lessons — then build a real command-line app.</p>" +
+        "Learn the whole thing in eighteen short, hands-on lessons — then build a real command-line app.</p>" +
         '<div class="hero-actions">' +
           '<a class="btn btn-primary" href="#/install">Start the tutorial <span aria-hidden="true">→</span></a>' +
           '<a class="btn" href="https://github.com/Natarizki/ez-lang" target="_blank" rel="noreferrer">View on GitHub</a>' +

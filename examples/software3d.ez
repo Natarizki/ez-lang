@@ -1,0 +1,337 @@
+-- ============================================================
+-- software3d.ez -- a tiny software 3D renderer in ez-lang
+--
+-- No graphics library, no GPU: every frame is transformed,
+-- clipped, rasterized and z-buffered by hand, then written as
+-- a binary PPM (P6) image.
+--
+-- Run it from any writable folder:
+--
+--   mkdir -p frames && cd frames
+--   ez run path/to/examples/software3d.ez
+--
+-- Then turn the frames into a video:
+--
+--   ffmpeg -framerate 30 -i frame_%03d.ppm -pix_fmt yuv420p cube.mp4
+-- ============================================================
+
+-- ---------- vectors ----------
+
+MAKE vnorm WITH x DECIMAL, y DECIMAL, z DECIMAL AS LIST OF DECIMAL
+  SET len TO SQRT(x * x + y * y + z * z);
+  WHEN len < 0.000001 THEN
+    GIVE [0.0, 0.0, 0.0];
+  END;
+  GIVE [x / len, y / len, z / len];
+END;
+
+-- ---------- 4x4 matrices, column-major ----------
+
+MAKE mat_identity AS LIST OF DECIMAL
+  GIVE [
+    1.0, 0.0, 0.0, 0.0,
+    0.0, 1.0, 0.0, 0.0,
+    0.0, 0.0, 1.0, 0.0,
+    0.0, 0.0, 0.0, 1.0
+  ];
+END;
+
+MAKE mat_mul WITH a LIST OF DECIMAL, b LIST OF DECIMAL AS LIST OF DECIMAL
+  SET out TO [];
+  SET col TO 0;
+  WHILE col < 4
+    SET row TO 0;
+    WHILE row < 4
+      SET sum TO 0.0;
+      SET k TO 0;
+      WHILE k < 4
+        SET sum TO sum + a[k * 4 + row] * b[col * 4 + k];
+        SET k TO k + 1;
+      END;
+      ADD sum TO out;
+      SET row TO row + 1;
+    END;
+    SET col TO col + 1;
+  END;
+  GIVE out;
+END;
+
+MAKE mat_apply WITH m LIST OF DECIMAL, x DECIMAL, y DECIMAL, z DECIMAL, w DECIMAL AS LIST OF DECIMAL
+  GIVE [
+    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
+    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
+    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
+    m[3] * x + m[7] * y + m[11] * z + m[15] * w
+  ];
+END;
+
+MAKE mat_rot_x WITH angle DECIMAL AS LIST OF DECIMAL
+  SET c TO COS(angle);
+  SET s TO SIN(angle);
+  GIVE [
+    1.0, 0.0, 0.0, 0.0,
+    0.0, c, s, 0.0,
+    0.0, -s, c, 0.0,
+    0.0, 0.0, 0.0, 1.0
+  ];
+END;
+
+MAKE mat_rot_y WITH angle DECIMAL AS LIST OF DECIMAL
+  SET c TO COS(angle);
+  SET s TO SIN(angle);
+  GIVE [
+    c, 0.0, -s, 0.0,
+    0.0, 1.0, 0.0, 0.0,
+    s, 0.0, c, 0.0,
+    0.0, 0.0, 0.0, 1.0
+  ];
+END;
+
+MAKE mat_perspective WITH fov DECIMAL, aspect DECIMAL, near DECIMAL, far DECIMAL AS LIST OF DECIMAL
+  SET f TO 1.0 / TAN(fov / 2.0);
+  SET nf TO 1.0 / (near - far);
+  GIVE [
+    f / aspect, 0.0, 0.0, 0.0,
+    0.0, f, 0.0, 0.0,
+    0.0, 0.0, (far + near) * nf, -1.0,
+    0.0, 0.0, 2.0 * far * near * nf, 0.0
+  ];
+END;
+
+MAKE mat_look_at WITH ex DECIMAL, ey DECIMAL, ez DECIMAL, tx DECIMAL, ty DECIMAL, tz DECIMAL AS LIST OF DECIMAL
+  SET f TO vnorm(tx - ex, ty - ey, tz - ez);
+  SET r TO vnorm(-f[2], 0.0, f[0]);
+  SET ux TO r[1] * f[2] - r[2] * f[1];
+  SET uy TO r[2] * f[0] - r[0] * f[2];
+  SET uz TO r[0] * f[1] - r[1] * f[0];
+  SET dx TO r[0] * ex + r[1] * ey + r[2] * ez;
+  SET dy TO ux * ex + uy * ey + uz * ez;
+  SET dz TO f[0] * ex + f[1] * ey + f[2] * ez;
+  GIVE [
+    r[0], ux, -f[0], 0.0,
+    r[1], uy, -f[1], 0.0,
+    r[2], uz, -f[2], 0.0,
+    -dx, -dy, dz, 1.0
+  ];
+END;
+
+-- ---------- geometry ----------
+-- A mesh is one flat LIST OF DECIMAL. Every 12 numbers are one
+-- triangle: x0 y0 z0  x1 y1 z1  x2 y2 z2  red green blue.
+-- Each face has two triangles and its own color.
+
+MAKE cube_mesh WITH size DECIMAL AS LIST OF DECIMAL
+  SET lo TO 0.0 - size / 2.0;
+  SET hi TO size / 2.0;
+  GIVE [
+    lo, lo, lo,  hi, lo, lo,  hi, hi, lo,  1.00, 0.45, 0.15,
+    lo, lo, lo,  hi, hi, lo,  lo, hi, lo,  1.00, 0.45, 0.15,
+    lo, lo, hi,  hi, hi, hi,  hi, lo, hi,  0.80, 0.15, 0.20,
+    lo, lo, hi,  lo, hi, hi,  hi, hi, hi,  0.80, 0.15, 0.20,
+    lo, hi, lo,  lo, hi, hi,  hi, hi, hi,  1.00, 0.85, 0.20,
+    lo, hi, lo,  hi, hi, hi,  hi, hi, lo,  1.00, 0.85, 0.20,
+    lo, lo, lo,  hi, lo, lo,  hi, lo, hi,  0.10, 0.70, 0.60,
+    lo, lo, lo,  hi, lo, hi,  lo, lo, hi,  0.10, 0.70, 0.60,
+    hi, lo, lo,  hi, hi, lo,  hi, hi, hi,  0.20, 0.45, 1.00,
+    hi, lo, lo,  hi, hi, hi,  hi, lo, hi,  0.20, 0.45, 1.00,
+    lo, lo, lo,  lo, lo, hi,  lo, hi, hi,  0.65, 0.20, 0.90,
+    lo, lo, lo,  lo, hi, hi,  lo, hi, lo,  0.65, 0.20, 0.90
+  ];
+END;
+
+-- ---------- framebuffer ----------
+
+MAKE clear_fb WITH pixels LIST OF DECIMAL, zbuf LIST OF DECIMAL, width INTEGER, height INTEGER
+  SET y TO 0;
+  WHILE y < height
+    SET shade TO 0.03 + 0.07 * (CAST y AS DECIMAL) / (CAST height AS DECIMAL);
+    SET x TO 0;
+    WHILE x < width
+      SET idx TO (y * width + x) * 3;
+      SET pixels[idx] TO shade * 0.35;
+      SET pixels[idx + 1] TO shade * 0.55;
+      SET pixels[idx + 2] TO shade;
+      SET zbuf[y * width + x] TO 0.0;
+      SET x TO x + 1;
+    END;
+    SET y TO y + 1;
+  END;
+END;
+
+-- ---------- rasterizer ----------
+-- Screen-space edge functions, plus 1/w depth for the z-buffer.
+
+MAKE raster_tri WITH pixels LIST OF DECIMAL, zbuf LIST OF DECIMAL, width INTEGER, height INTEGER, x0 DECIMAL, y0 DECIMAL, z0 DECIMAL, x1 DECIMAL, y1 DECIMAL, z1 DECIMAL, x2 DECIMAL, y2 DECIMAL, z2 DECIMAL, cr DECIMAL, cg DECIMAL, cb DECIMAL
+  SET area TO (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+  WHEN ABS(area) > 0.000001 THEN
+    SET minx TO FLOOR(MIN(MIN(x0, x1), x2));
+    SET maxx TO CEIL(MAX(MAX(x0, x1), x2));
+    SET miny TO FLOOR(MIN(MIN(y0, y1), y2));
+    SET maxy TO CEIL(MAX(MAX(y0, y1), y2));
+
+    WHEN minx < 0 THEN SET minx TO 0; END;
+    WHEN miny < 0 THEN SET miny TO 0; END;
+    WHEN maxx > width - 1 THEN SET maxx TO width - 1; END;
+    WHEN maxy > height - 1 THEN SET maxy TO height - 1; END;
+
+    SET py TO miny;
+    WHILE py <= maxy
+      SET px TO minx;
+      WHILE px <= maxx
+        SET fx TO (CAST px AS DECIMAL) + 0.5;
+        SET fy TO (CAST py AS DECIMAL) + 0.5;
+
+        SET e0 TO (x1 - fx) * (y2 - fy) - (x2 - fx) * (y1 - fy);
+        SET e1 TO (x2 - fx) * (y0 - fy) - (x0 - fx) * (y2 - fy);
+        SET e2 TO (x0 - fx) * (y1 - fy) - (x1 - fx) * (y0 - fy);
+        SET b0 TO e0 / area;
+        SET b1 TO e1 / area;
+        SET b2 TO e2 / area;
+
+        WHEN b0 >= 0.0 AND b1 >= 0.0 AND b2 >= 0.0 THEN
+          SET depth TO b0 * z0 + b1 * z1 + b2 * z2;
+          SET idx TO py * width + px;
+          WHEN depth > zbuf[idx] THEN
+            SET zbuf[idx] TO depth;
+            SET pixels[idx * 3] TO cr;
+            SET pixels[idx * 3 + 1] TO cg;
+            SET pixels[idx * 3 + 2] TO cb;
+          END;
+        END;
+
+        SET px TO px + 1;
+      END;
+      SET py TO py + 1;
+    END;
+  END;
+END;
+
+-- Transform one triangle by the MVP matrix, project it to the
+-- screen, and hand it to the rasterizer.
+MAKE draw_tri WITH pixels LIST OF DECIMAL, zbuf LIST OF DECIMAL, width INTEGER, height INTEGER, mvp LIST OF DECIMAL, x0 DECIMAL, y0 DECIMAL, z0 DECIMAL, x1 DECIMAL, y1 DECIMAL, z1 DECIMAL, x2 DECIMAL, y2 DECIMAL, z2 DECIMAL, cr DECIMAL, cg DECIMAL, cb DECIMAL
+  SET c0 TO mat_apply(mvp, x0, y0, z0, 1.0);
+  SET c1 TO mat_apply(mvp, x1, y1, z1, 1.0);
+  SET c2 TO mat_apply(mvp, x2, y2, z2, 1.0);
+
+  WHEN c0[3] > 0.0001 AND c1[3] > 0.0001 AND c2[3] > 0.0001 THEN
+    SET hw TO (CAST width AS DECIMAL) * 0.5;
+    SET hh TO (CAST height AS DECIMAL) * 0.5;
+    SET iw0 TO 1.0 / c0[3];
+    SET iw1 TO 1.0 / c1[3];
+    SET iw2 TO 1.0 / c2[3];
+    SET sx0 TO (c0[0] * iw0 + 1.0) * hw;
+    SET sy0 TO (1.0 - c0[1] * iw0) * hh;
+    SET sx1 TO (c1[0] * iw1 + 1.0) * hw;
+    SET sy1 TO (1.0 - c1[1] * iw1) * hh;
+    SET sx2 TO (c2[0] * iw2 + 1.0) * hw;
+    SET sy2 TO (1.0 - c2[1] * iw2) * hh;
+    DO raster_tri(pixels, zbuf, width, height, sx0, sy0, iw0, sx1, sy1, iw1, sx2, sy2, iw2, cr, cg, cb);
+  END;
+END;
+
+-- ---------- PPM output ----------
+
+MAKE write_ppm WITH pixels LIST OF DECIMAL, width INTEGER, height INTEGER, path TEXT, bytes LIST OF INTEGER
+  SET total TO width * height;
+  SET i TO 0;
+  WHILE i < total
+    SET idx TO i * 3;
+    SET r TO FLOOR(pixels[idx] * 255.999);
+    SET g TO FLOOR(pixels[idx + 1] * 255.999);
+    SET b TO FLOOR(pixels[idx + 2] * 255.999);
+    WHEN r < 0 THEN SET r TO 0; END;
+    WHEN g < 0 THEN SET g TO 0; END;
+    WHEN b < 0 THEN SET b TO 0; END;
+    WHEN r > 255 THEN SET r TO 255; END;
+    WHEN g > 255 THEN SET g TO 255; END;
+    WHEN b > 255 THEN SET b TO 255; END;
+    SET bytes[idx] TO r;
+    SET bytes[idx + 1] TO g;
+    SET bytes[idx + 2] TO b;
+    SET i TO i + 1;
+  END;
+  SET header TO "P6\n" + width + " " + height + "\n255\n";
+  DO WRITE_BYTES(path, header, bytes);
+END;
+
+-- ---------- main ----------
+
+SET width TO 320;
+SET height TO 240;
+SET frame_count TO 60;
+SET fps TO 30;
+
+SET eye_x TO 0.0;
+SET eye_y TO 1.1;
+SET eye_z TO 0.0 - 6.5;
+SET target_x TO 0.0;
+SET target_y TO 0.0;
+SET target_z TO 0.0;
+
+SET pixels TO [];
+SET zbuf TO [];
+SET bytes TO [];
+SET i TO 0;
+WHILE i < width * height
+  ADD 0.0 TO pixels;
+  ADD 0.0 TO pixels;
+  ADD 0.0 TO pixels;
+  ADD 0.0 TO zbuf;
+  ADD 0 TO bytes;
+  ADD 0 TO bytes;
+  ADD 0 TO bytes;
+  SET i TO i + 1;
+END;
+
+SET cube TO cube_mesh(2.0);
+SET tri_count TO FLOOR(COUNT(cube) / 12);
+SET aspect TO (CAST width AS DECIMAL) / (CAST height AS DECIMAL);
+SET proj TO mat_perspective(PI() / 3.0, aspect, 0.1, 100.0);
+SET view TO mat_look_at(eye_x, eye_y, eye_z, target_x, target_y, target_z);
+
+SHOW "Rendering ", frame_count, " frames at ", width, "x", height;
+
+SET frame TO 0;
+WHILE frame < frame_count
+  DO clear_fb(pixels, zbuf, width, height);
+
+  SET t TO (CAST frame AS DECIMAL) / (CAST frame_count AS DECIMAL);
+  SET angle TO 0.6 + t * 2.0 * PI();
+  SET tilt TO 0.35 + 0.15 * SIN(angle * 2.0);
+  SET model TO mat_mul(mat_rot_y(angle), mat_rot_x(tilt));
+  SET mvp TO mat_mul(proj, mat_mul(view, model));
+
+  SET tri TO 0;
+  WHILE tri < tri_count
+    SET o TO tri * 12;
+    SET x0 TO cube[o];
+    SET y0 TO cube[o + 1];
+    SET z0 TO cube[o + 2];
+    SET x1 TO cube[o + 3];
+    SET y1 TO cube[o + 4];
+    SET z1 TO cube[o + 5];
+    SET x2 TO cube[o + 6];
+    SET y2 TO cube[o + 7];
+    SET z2 TO cube[o + 8];
+    SET cr TO cube[o + 9];
+    SET cg TO cube[o + 10];
+    SET cb TO cube[o + 11];
+    DO draw_tri(pixels, zbuf, width, height, mvp, x0, y0, z0, x1, y1, z1, x2, y2, z2, cr, cg, cb);
+    SET tri TO tri + 1;
+  END;
+
+  SET name TO "frame_";
+  WHEN frame < 10 THEN SET name TO name + "00"; END;
+  WHEN frame >= 10 AND frame < 100 THEN SET name TO name + "0"; END;
+  SET name TO name + frame + ".ppm";
+  DO write_ppm(pixels, width, height, name, bytes);
+
+  WHEN frame % 10 == 0 THEN
+    SHOW "Frame ", frame, " of ", frame_count;
+  END;
+
+  SET frame TO frame + 1;
+END;
+
+SHOW "Done. Wrote ", frame_count, " PPM frames.";
+SHOW "Video: ffmpeg -framerate ", fps, " -i frame_%03d.ppm -pix_fmt yuv420p cube.mp4";

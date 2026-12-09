@@ -51,7 +51,9 @@ The C compiler is taken from `$CC` (default: `cc`).
 
 ## Tutorial
 
-New to the language? The **[seventeen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, debugging, performance, testing, and the `ezdo` CLI.
+New to the language? The **[eighteen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, debugging, performance, testing, the `ezdo` CLI, and a software 3D renderer.
+
+![A spinning colored cube rendered by ez-lang](docs/assets/software3d.gif)
 
 The site is plain HTML, CSS and JavaScript. Its source lives in [`docs/`](docs/) and is published with GitHub Pages. Preview it locally with:
 
@@ -319,11 +321,19 @@ A small set of built-in functions covers text and math. Names are case-insensiti
 | `SQRT(n)`, `POW(a, b)` | `DECIMAL` |
 | `FLOOR(n)`, `CEIL(n)`, `ROUND(n)` | `INTEGER` |
 | `MIN(a, b)`, `MAX(a, b)` | smaller/larger; `INTEGER` if both are, else `DECIMAL` |
+| `SIN(n)`, `COS(n)`, `TAN(n)` | trigonometry in radians (`DECIMAL`) |
+| `ASIN(n)`, `ACOS(n)`, `ATAN(n)` | inverse trigonometry (`DECIMAL`) |
+| `ATAN2(y, x)` | angle of the vector `(x, y)`, full circle |
+| `PI()` | `3.14159265358979...` |
+| `RANDOM()` | uniform `DECIMAL` in `[0, 1)` |
+| `RANDOM_INT(n)` | uniform `INTEGER` in `[0, n)` |
 
 ```sql
 SHOW UPPER(TRIM("  hi  "));   -- HI
 SHOW SUBSTR("abcdef", 1, 3);  -- bcd
 SHOW ROUND(2.5);              -- 3
+SHOW ROUND(SIN(PI() / 2));    -- 1
+SHOW ROUND(COS(PI()));        -- -1
 ```
 
 ## Files
@@ -337,7 +347,8 @@ SHOW note;
 
 - `READ_FILE(path)` returns the whole file as `TEXT`.
 - `WRITE_FILE(path, text)` replaces the file; `APPEND_FILE(path, text)` appends.
-- Both writers return `NOTHING`, so call them with `DO`.
+- `WRITE_BYTES(path, header, bytes)` writes a binary file: the `header` text followed by `bytes`, a `LIST OF INTEGER` where only the low 8 bits of each value are written.
+- All writers return `NOTHING`, so call them with `DO`.
 - A file that cannot be opened raises a runtime error that `TRY` can catch.
 
 ## Command-line arguments
@@ -622,6 +633,7 @@ Write a method that constructs and returns a new object when you want a copy (se
 | `examples/trycatch.ez` | `TRY` / `CATCH` and runtime errors |
 | `examples/use.ez` | importing a module with `USE` (uses `greetlib.ez`) |
 | `examples/objects.ez` | records, fields, methods and `SELF` |
+| `examples/software3d.ez` | a dependency-free 3D software renderer (writes PPM frames) |
 
 ```console
 $ printf '6\n' | ./ez run examples/factorial.ez
@@ -730,7 +742,7 @@ ez-lang/
 │   ├── ezrt.h      value types and helpers
 │   └── ezrt.c      arena, strings, conversions, I/O
 ├── tools/embed.c   embeds the runtime into the compiler
-├── examples/       hello, math, ask, temperature, fizzbuzz, factorial, tables, list, primes, query, builtins, files, args, trycatch, use, objects
+├── examples/       hello, math, ask, temperature, fizzbuzz, factorial, tables, list, primes, query, builtins, files, args, trycatch, use, objects, software3d
 ├── apps/           complete programs written in ez-lang (ezdo task manager)
 ├── docs/           static tutorial site published with GitHub Pages
 ├── bench/          CLBG-derived benchmark programs, expected outputs and run.sh
@@ -745,7 +757,7 @@ $ make test
 129 passed, 0 failed
 ```
 
-The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, file I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build` and `ez c`. `make bench` separately verifies the benchmark checksums.
+The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build` and `ez c`. `make bench` separately verifies the benchmark checksums.
 
 ## Roadmap
 

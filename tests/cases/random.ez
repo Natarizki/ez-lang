@@ -1,0 +1,15 @@
+SET ok TO YES;
+SET lo TO 10;
+SET hi TO -1;
+REPEAT 5000 TIMES
+  SET r TO RANDOM();
+  WHEN r < 0.0 OR r >= 1.0 THEN SET ok TO NO; END;
+  SET n TO RANDOM_INT(10);
+  WHEN n < 0 OR n >= 10 THEN SET ok TO NO; END;
+  WHEN n < lo THEN SET lo TO n; END;
+  WHEN n > hi THEN SET hi TO n; END;
+END;
+SHOW ok;
+SHOW lo >= 0 AND hi <= 9;
+SHOW RANDOM_INT(1);
+SHOW RANDOM_INT(0);

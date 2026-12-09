@@ -246,6 +246,7 @@ typedef enum {
   BI_READ_FILE,
   BI_WRITE_FILE,
   BI_APPEND_FILE,
+  BI_WRITE_BYTES,
   BI_SIN,
   BI_COS,
   BI_TAN,

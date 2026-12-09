@@ -438,6 +438,15 @@ static void gen_builtin(Cg *cg, Expr *e, Buf *b) {
       gen_as(cg, BIARG(0), TY_INT, b);
       buf_add(b, ")");
       break;
+    case BI_WRITE_BYTES:
+      buf_add(b, "ez_write_bytes(");
+      gen_as(cg, BIARG(0), TY_TEXT, b);
+      buf_add(b, ", ");
+      gen_as(cg, BIARG(1), TY_TEXT, b);
+      buf_add(b, ", ");
+      gen_as(cg, BIARG(2), TY_LIST_INT, b);
+      buf_add(b, ")");
+      break;
     case BI_MIN:
     case BI_MAX: {
       const char *fn;

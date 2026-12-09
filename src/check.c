@@ -283,6 +283,7 @@ static const BuiltinInfo builtins[] = {
   {"ROUND", BI_ROUND, 1},       {"MIN", BI_MIN, 2},
   {"MAX", BI_MAX, 2},           {"READ_FILE", BI_READ_FILE, 1},
   {"WRITE_FILE", BI_WRITE_FILE, 2}, {"APPEND_FILE", BI_APPEND_FILE, 2},
+  {"WRITE_BYTES", BI_WRITE_BYTES, 3},
   {"SIN", BI_SIN, 1},           {"COS", BI_COS, 1},
   {"TAN", BI_TAN, 1},           {"ASIN", BI_ASIN, 1},
   {"ACOS", BI_ACOS, 1},         {"ATAN", BI_ATAN, 1},
@@ -397,6 +398,11 @@ static EzType infer_builtin(Ctx *c, Expr *e, Builtin bi) {
     case BI_APPEND_FILE:
       if (n > 0) bi_arg(c, e, bi, 0, TY_TEXT);
       if (n > 1) bi_arg(c, e, bi, 1, TY_TEXT);
+      return TY_NOTHING;
+    case BI_WRITE_BYTES:
+      if (n > 0) bi_arg(c, e, bi, 0, TY_TEXT);
+      if (n > 1) bi_arg(c, e, bi, 1, TY_TEXT);
+      if (n > 2) bi_arg(c, e, bi, 2, TY_LIST_INT);
       return TY_NOTHING;
     case BI_SIN:
     case BI_COS:

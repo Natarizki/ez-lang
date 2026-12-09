@@ -115,6 +115,13 @@ window.EZ_COURSE = {
       blurb: "Read and extend the task-manager CLI written entirely in ez-lang."
     },
     {
+      slug: "software-3d",
+      group: "Put it together",
+      title: "A software 3D renderer",
+      minutes: 9,
+      blurb: "Matrices, a z-buffer and PPM output: spin a colored cube with no graphics library."
+    },
+    {
       slug: "cheatsheet",
       group: "Put it together",
       title: "Cheat sheet",

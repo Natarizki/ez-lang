@@ -396,6 +396,48 @@ static void ez_write_common(EzStr *path, EzStr *text, const char *mode) {
 void ez_write_file(EzStr *path, EzStr *text) { ez_write_common(path, text, "wb"); }
 void ez_append_file(EzStr *path, EzStr *text) { ez_write_common(path, text, "ab"); }
 
+void ez_write_bytes(EzStr *path, EzStr *header, EzList *bytes) {
+  FILE *f = fopen(path->data, "wb");
+  if (!f) {
+    char msg[512];
+    snprintf(msg, sizeof msg, "cannot open '%s' for writing: %s", path->data,
+             strerror(errno));
+    ez_panic(msg);
+  }
+  if (header->len && fwrite(header->data, 1, header->len, f) != header->len) {
+    fclose(f);
+    char msg[512];
+    snprintf(msg, sizeof msg, "cannot write '%s'", path->data);
+    ez_panic(msg);
+  }
+  size_t n = bytes ? bytes->len : 0;
+  unsigned char *buf = (unsigned char *)ez_malloc(n ? n : 1);
+  for (size_t i = 0; i < n; i++) {
+    EzValue v = bytes->items[i];
+    int64_t b = 0;
+    if (v.tag == EZ_INT)
+      b = v.as.i;
+    else if (v.tag == EZ_DEC)
+      b = (int64_t)v.as.d;
+    else if (v.tag == EZ_BOOL)
+      b = v.as.b ? 1 : 0;
+    buf[i] = (unsigned char)(b & 0xff);
+  }
+  if (n && fwrite(buf, 1, n, f) != n) {
+    free(buf);
+    fclose(f);
+    char msg[512];
+    snprintf(msg, sizeof msg, "cannot write '%s'", path->data);
+    ez_panic(msg);
+  }
+  free(buf);
+  if (fclose(f) != 0) {
+    char msg[512];
+    snprintf(msg, sizeof msg, "cannot write '%s'", path->data);
+    ez_panic(msg);
+  }
+}
+
 EzStr *ez_str_concat(EzStr *a, EzStr *b) {
   EzStr *r = (EzStr *)ez_alloc(sizeof(EzStr) + a->len + b->len + 1);
   r->len = a->len + b->len;

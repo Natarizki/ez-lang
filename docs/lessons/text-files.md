@@ -20,6 +20,7 @@ There is no `import` for these. They are always available, and their names are c
 | `PI()` | `DECIMAL` (3.14159...) |
 | `RANDOM()` | `DECIMAL` in [0, 1) |
 | `RANDOM_INT(n)` | `INTEGER` in [0, n) |
+| `WRITE_BYTES(path, header, bytes)` | write `header` then a `LIST OF INTEGER` of byte values |
 
 ```ez
 SHOW LEN("ez-lang");              -- 7
@@ -50,7 +51,8 @@ DO APPEND_FILE("note.txt", "second line\n");
 
 - `WRITE_FILE(path, text)` replaces the file, creating it if needed.
 - `APPEND_FILE(path, text)` appends, creating it if needed.
-- Both return `NOTHING`, so call them with `DO`.
+- `WRITE_BYTES(path, header, bytes)` writes binary data: the `header` text, then one byte per list value (only the low 8 bits are used). This is how the 3D renderer in lesson 17 writes PPM images.
+- All three return `NOTHING`, so call them with `DO`.
 - Paths are resolved from the current working directory, not from the `.ez` source file.
 
 ## Reading files

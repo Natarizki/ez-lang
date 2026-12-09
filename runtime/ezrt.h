@@ -141,6 +141,7 @@ int64_t ez_random_int(int64_t bound);
 EzStr *ez_read_file(EzStr *path);
 void ez_write_file(EzStr *path, EzStr *text);
 void ez_append_file(EzStr *path, EzStr *text);
+void ez_write_bytes(EzStr *path, EzStr *header, EzList *bytes);
 
 int64_t ez_to_int(EzValue v);
 double ez_to_dec(EzValue v);

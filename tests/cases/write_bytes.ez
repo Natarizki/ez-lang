@@ -1,0 +1,9 @@
+SET bytes TO [];
+ADD 72 TO bytes;
+ADD 105 TO bytes;
+DO WRITE_BYTES("tests/.tmp/wb.bin", "", bytes);
+SET s TO READ_FILE("tests/.tmp/wb.bin");
+SHOW LEN(s);
+SHOW s;
+DO WRITE_BYTES("tests/.tmp/wb2.bin", "H", bytes);
+SHOW READ_FILE("tests/.tmp/wb2.bin");
