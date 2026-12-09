@@ -7,7 +7,7 @@ At the time of writing, the suite reports:
 ```console
 $ make test
 ...
-129 passed, 0 failed
+138 passed, 0 failed
 ```
 
 There are four kinds of check.
@@ -17,7 +17,7 @@ There are four kinds of check.
 | Golden output | `tests/cases/*.ez` + `.out` | a program runs and prints exactly the expected text |
 | Compile-time error | `tests/cases/errors/*.ez` + `.err` | invalid source is rejected with the right message |
 | Runtime error | `tests/cases/runtime/*.ez` + `.err` | a failing program exits non-zero with the right message |
-| Integration | inside `tests/run.sh` | `ez build`, `ARGS`, ezdo, `ez c` and `ez version` work |
+| Integration | inside `tests/run.sh` | `ez build`, `ARGS`, ezdo, `ez c`, `ez help`, `ez lesson` and `ez version` work |
 
 ## A golden-output test
 
@@ -44,7 +44,7 @@ Create both and run the suite:
 $ printf 'AL\n' > tests/cases/initials.out
 $ make test
 ...
-130 passed, 0 failed
+139 passed, 0 failed
 ```
 
 The harness runs every `tests/cases/*.ez` that has a matching `.out`, captures stdout and stderr together, and compares the whole string. It also requires exit status 0.

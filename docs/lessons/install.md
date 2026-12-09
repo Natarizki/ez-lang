@@ -1,16 +1,17 @@
 ## Install with apt (Termux)
 
-On Termux you do not need to build anything. The project hosts an APT repository:
+On Termux you do not need to build anything. The project hosts a signed APT repository:
 
 ```console
-$ echo "deb [trusted=yes] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ curl -fsSL https://natarizki.github.io/ez-lang/apt/ez-lang.gpg -o $PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg
+$ echo "deb [signed-by=$PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.6.0 - Energetic Z
+ez 0.7.0 - Energetic Z
 ```
 
-The repository is unsigned (hence `[trusted=yes]`) and the hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). The examples land in `$PREFIX/share/ez-lang/examples`:
+The package is signed with the `ez-lang` repository key, and `[signed-by=...]` scopes that key to this source. The hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). The examples land in `$PREFIX/share/ez-lang/examples`:
 
 ```console
 $ ez run $PREFIX/share/ez-lang/examples/hello.ez
@@ -50,8 +51,11 @@ That produces one important file: `./ez`. It embeds the runtime, so you can copy
 
 ```console
 $ ./ez version
-ez 0.6.0 - Energetic Z
+ez 0.7.0 - Energetic Z
+$ ./ez lesson
 ```
+
+The lessons are embedded in the binary, so `ez lesson` works offline. Use `ez lesson 1` or `ez lesson welcome` to read one.
 
 > **Use another compiler:** `ez` calls `$CC` when compiling generated C. Try `CC=clang make` or `CC=gcc make`.
 
@@ -74,7 +78,7 @@ Hello, World!
 
 `ez run` compiles the program, caches the native binary, and executes it. Edit the source and the cache key changes, so the next run recompiles automatically. The cache lives in `~/.cache/ez` (or `$XDG_CACHE_HOME/ez`).
 
-## The four commands you will use
+## The commands you will use
 
 | Command | What it does |
 |---|---|
@@ -82,6 +86,7 @@ Hello, World!
 | `ez build file.ez -o app` | Produce a standalone binary |
 | `ez check file.ez` | Parse and type-check without compiling |
 | `ez c file.ez` | Print the generated C source |
+| `ez lesson [number\|slug]` | List the course or read a lesson offline |
 
 Build `hello.ez` as a normal executable:
 

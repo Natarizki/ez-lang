@@ -16,7 +16,7 @@ $ ./ez run examples/hello.ez
 Hello, World!
 ```
 
-This is **milestone 6**: the compiler, expressions, input/output, blocks, loops, functions, recursion, lists, tables and SQL-style queries, builtins, file I/O, command-line arguments, modules, `TRY` / `CATCH`, and user-defined records with methods — all on the full transpile-to-C toolchain, with a benchmark suite adapted from the Computer Language Benchmarks Game, compiler errors that suggest the name you probably meant, and a complete task-manager CLI written in ez-lang itself.
+This is **milestone 7**: the compiler, expressions, input/output, blocks, loops, functions, recursion, lists, tables and SQL-style queries, builtins, file I/O, command-line arguments, modules, `TRY` / `CATCH`, and user-defined records with methods — all on the full transpile-to-C toolchain. It ships with a benchmark suite adapted from the Computer Language Benchmarks Game, compiler errors that suggest the name you probably meant, a complete task-manager CLI written in ez-lang itself, a signed Termux package repository, and an eighteen-lesson course embedded in the `ez` binary.
 
 ---
 
@@ -24,17 +24,18 @@ This is **milestone 6**: the compiler, expressions, input/output, blocks, loops,
 
 ### Termux (pkg / apt)
 
-Termux users can install the compiler from the project's APT repository:
+Termux users can install the compiler from the project's signed APT repository:
 
 ```console
-$ echo "deb [trusted=yes] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ curl -fsSL https://natarizki.github.io/ez-lang/apt/ez-lang.gpg -o $PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg
+$ echo "deb [signed-by=$PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.6.0 - Energetic Z
+ez 0.7.0 - Energetic Z
 ```
 
-The repository is unsigned, so it is enabled with `[trusted=yes]`, and the hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`.
+The repository is signed, and `[signed-by=...]` limits the key to this source. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, and the full GPLv3 text is in `$PREFIX/share/doc/ez-lang/LICENSE`.
 
 ### Build from source
 
@@ -43,7 +44,7 @@ ez-lang is written in C11 and has no dependencies beyond a C compiler and `make`
 ```console
 $ make
 $ ./ez version
-ez 0.6.0 - Energetic Z
+ez 0.7.0 - Energetic Z
 ```
 
 The `ez` binary embeds its runtime, so it is the only file you need to keep. To install it for the current prefix:
@@ -62,8 +63,9 @@ $ make install PREFIX=$PREFIX
 | `ez build file.ez [-o out]` | Compile to a standalone binary |
 | `ez c file.ez` | Print the generated C source |
 | `ez check file.ez` | Parse and type-check without compiling |
+| `ez lesson [number\|slug]` | List the course or read a lesson offline |
 | `ez version` | Print the version |
-| `ez help` | Show usage |
+| `ez help` | Show usage, examples and the lesson commands |
 
 `ez run` caches compiled programs in `~/.cache/ez` (or `$XDG_CACHE_HOME/ez`). The cache key includes the source, the runtime and the compiler build, so editing a program recompiles it automatically.
 
@@ -74,6 +76,14 @@ The C compiler is taken from `$CC` (default: `cc`).
 ## Tutorial
 
 New to the language? The **[eighteen-lesson tutorial](https://natarizki.github.io/ez-lang/)** walks from `SET` and `SHOW` through lists, tables, files, objects, debugging, performance, testing, the `ezdo` CLI, and a software 3D renderer.
+
+The same lessons are compiled into the binary, so you can learn without a browser:
+
+```console
+$ ez lesson
+$ ez lesson 1
+$ ez lesson software-3d
+```
 
 ![A spinning colored cube rendered by ez-lang](docs/assets/software3d.gif)
 
@@ -763,7 +773,8 @@ ez-lang/
 ├── runtime/
 │   ├── ezrt.h      value types and helpers
 │   └── ezrt.c      arena, strings, conversions, I/O
-├── tools/embed.c   embeds the runtime into the compiler
+├── tools/embed.c          embeds the runtime into the compiler
+├── tools/embed_lessons.c  embeds the lessons for `ez lesson`
 ├── examples/       hello, math, ask, temperature, fizzbuzz, factorial, tables, list, primes, query, builtins, files, args, trycatch, use, objects, software3d
 ├── apps/           complete programs written in ez-lang (ezdo task manager)
 ├── docs/           static tutorial site published with GitHub Pages
@@ -776,10 +787,10 @@ ez-lang/
 
 ```console
 $ make test
-129 passed, 0 failed
+138 passed, 0 failed
 ```
 
-The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build` and `ez c`. `make bench` separately verifies the benchmark checksums.
+The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help` and `ez lesson`. `make bench` separately verifies the benchmark checksums.
 
 ## Roadmap
 
@@ -789,5 +800,14 @@ The suite covers arithmetic, decimals, text, casts, booleans, input, precedence,
 - **M4** — string/math builtins, file I/O, `ARGS`, `USE`, `TRY` / `CATCH` *(done)*
 - **M5** — records and methods with `CREATE TYPE` and `SELF` *(done)*
 - **M6** — CLBG-derived benchmarks, did-you-mean errors, list element assignment, more examples and documentation *(done)*
+- **M7** — signed Termux/APT packaging, GPLv3 license, and offline `ez lesson` / `ez help` *(done)*
 
 The syntax stays the same as the language grows; the engine stays a transpiler to C.
+
+---
+
+## License
+
+ez-lang is free software licensed under the **GNU General Public License, version 3 only** (`GPL-3.0-only`). See [`LICENSE`](LICENSE) for the full text.
+
+You may redistribute and/or modify it under the terms of the GPLv3. It comes with no warranty, to the extent permitted by law.

@@ -1,0 +1,18 @@
+welcome	Start here	Welcome to Energetic Z	3
+install	Start here	Install and run your first program	5
+values	Language basics	Values and variables	6
+operators	Language basics	Operators and casting	6
+decisions	Language basics	Decisions with WHEN	5
+loops	Language basics	Loops	7
+functions	Structuring programs	Functions and recursion	7
+lists	Structuring programs	Lists	8
+tables	Structuring programs	Tables and queries	7
+text-files	Real programs	Text, files and builtins	7
+errors-args-modules	Real programs	Errors, arguments and modules	8
+objects	Real programs	Records and methods	8
+debugging	Under the hood	Debugging and compiler errors	7
+generated-c	Under the hood	The generated C and performance	8
+testing	Under the hood	Testing your programs	7
+build-ezdo	Put it together	Capstone: build ezdo	10
+software-3d	Put it together	A software 3D renderer	9
+cheatsheet	Put it together	Cheat sheet	4

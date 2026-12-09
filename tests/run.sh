@@ -171,6 +171,47 @@ else
   bad "ez c" "missing include or #line"
 fi
 
+# ---------- help and offline lessons ----------
+helpout=$("$EZ" help 2>&1)
+case "$helpout" in
+  *"ez lesson"*"Learn offline:"*) ok ;;
+  *) bad "help" "got: $helpout" ;;
+esac
+
+lessonlist=$("$EZ" lesson 2>&1)
+case "$lessonlist" in
+  *"Welcome to Energetic Z"*"A software 3D renderer"*"software-3d"*) ok ;;
+  *) bad "lesson list" "got: $lessonlist" ;;
+esac
+
+lesson1=$("$EZ" lesson 1 2>&1)
+case "$lesson1" in
+  *"Lesson 1/18"*"Why another language?"*) ok ;;
+  *) bad "lesson 1" "got: $lesson1" ;;
+esac
+
+lessonslug=$("$EZ" lesson software-3d 2>&1)
+case "$lessonslug" in
+  *"Lesson 17/18"*"From math to pixels"*) ok ;;
+  *) bad "lesson slug" "got: $lessonslug" ;;
+esac
+
+lessonbad=$("$EZ" lesson no-such-lesson 2>&1)
+rc=$?
+case "$lessonbad" in
+  *"unknown lesson"*)
+    if [ "$rc" -ne 0 ]; then ok; else bad "lesson unknown exit" "got rc 0"; fi ;;
+  *) bad "lesson unknown" "got: $lessonbad" ;;
+esac
+
+lessonrange=$("$EZ" lesson 999 2>&1)
+rc=$?
+case "$lessonrange" in
+  *"out of range"*)
+    if [ "$rc" -ne 0 ]; then ok; else bad "lesson range exit" "got rc 0"; fi ;;
+  *) bad "lesson range" "got: $lessonrange" ;;
+esac
+
 # ---------- version ----------
 v=$("$EZ" version 2>&1)
 case "$v" in *"Energetic Z"*) ok ;; *) bad "version" "got: $v" ;; esac

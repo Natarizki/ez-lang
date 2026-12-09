@@ -109,8 +109,9 @@ SHOW p.x;              -- 5
 | `ez build file.ez -o out` | Build a native binary |
 | `ez check file.ez` | Type-check only |
 | `ez c file.ez` | Print generated C |
+| `ez lesson [n\|slug]` | List or read lessons offline |
 | `ez version` | Version |
-| `ez help` | Usage |
+| `ez help` | Usage and lesson commands |
 
 ## Where next
 

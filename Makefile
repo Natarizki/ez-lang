@@ -16,7 +16,13 @@ build/embed: tools/embed.c | build
 build/embedded.h: build/embed $(RUNTIME)
 	./build/embed $(RUNTIME) > $@
 
-build/%.o: src/%.c src/ez.h build/embedded.h | build
+build/embed_lessons: tools/embed_lessons.c | build
+	$(CC) $(CFLAGS) -o $@ $<
+
+build/lessons.h: build/embed_lessons docs/lessons/manifest.tsv $(wildcard docs/lessons/*.md) | build
+	./build/embed_lessons docs/lessons/manifest.tsv docs/lessons > $@.tmp.$$$$ && mv $@.tmp.$$$$ $@
+
+build/%.o: src/%.c src/ez.h build/embedded.h build/lessons.h | build
 	$(CC) $(CFLAGS) -Ibuild -Isrc -c -o $@ $<
 
 ez: $(EZ_OBJ)
@@ -38,6 +44,8 @@ install: ez
 	install -m 755 ez "$(DESTDIR)$(BINDIR)/ez"
 	install -d "$(DESTDIR)$(DATADIR)/examples"
 	install -m 644 examples/*.ez "$(DESTDIR)$(DATADIR)/examples/"
+	install -m 644 LICENSE "$(DESTDIR)$(DATADIR)/LICENSE"
+	install -m 644 README.md "$(DESTDIR)$(DATADIR)/README.md"
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/ez"

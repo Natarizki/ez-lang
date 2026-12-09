@@ -4,7 +4,7 @@
 #   ./packaging/build-deb.sh
 #
 # Environment:
-#   VERSION   upstream version (default: 0.6.0)
+#   VERSION   upstream version (default: 0.7.0)
 #   REVISION  Debian revision  (default: 1)
 #   ARCH      package architecture (default: dpkg --print-architecture)
 #   PREFIX    install prefix (default: Termux $PREFIX, else /usr)
@@ -14,7 +14,7 @@ umask 022
 
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-version=${VERSION:-0.6.0}
+version=${VERSION:-0.7.0}
 revision=${REVISION:-1}
 arch=${ARCH:-$(dpkg --print-architecture)}
 pkg=ez-lang
@@ -42,6 +42,7 @@ mkdir -p "$stage/DEBIAN" \
 
 install -m 755 "$repo/ez" "$stage$prefix/bin/ez"
 install -m 644 "$repo/README.md" "$stage$prefix/share/doc/$pkg/README.md"
+install -m 644 "$repo/LICENSE" "$stage$prefix/share/doc/$pkg/LICENSE"
 cp -R "$repo/examples/." "$stage$prefix/share/$pkg/examples/"
 find "$stage$prefix/share/$pkg/examples" -type f -exec chmod 644 {} +
 

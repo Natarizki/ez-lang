@@ -1,7 +1,9 @@
 #define _POSIX_C_SOURCE 200809L
 #include "ez.h"
 #include "embedded.h"
+#include "lessons.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,15 +19,97 @@ static const char *cc_cmd(void) {
 }
 
 static void usage(void) {
-  printf("ez %s - Energetic Z\n\n", EZ_VERSION);
+  printf("ez %s - Energetic Z\n", EZ_VERSION);
+  printf("A tiny SQL-flavored language that compiles to C.\n\n");
   printf("usage:\n");
   printf("  ez run <file.ez> [args...]     compile and run\n");
   printf("  ez build <file.ez> [-o <out>]  compile to a native binary\n");
-  printf("  ez c <file.ez>                 print the generated C\n");
   printf("  ez check <file.ez>             parse and type-check only\n");
+  printf("  ez c <file.ez>                 print the generated C\n");
+  printf("  ez lesson [number|slug]        list or read the offline lessons\n");
   printf("  ez version                     show the version\n");
+  printf("  ez help                        show this help\n");
+  printf("\n");
+  printf("Learn offline:\n");
+  printf("  ez lesson                      show the %d-lesson course\n", EZ_LESSON_COUNT);
+  printf("  ez lesson 1                    read lesson 1\n");
+  printf("  ez lesson software-3d          read a lesson by slug\n");
   printf("\n");
   printf("The C compiler is taken from $CC (default: cc).\n");
+  printf("Full course and reference: https://natarizki.github.io/ez-lang/\n");
+}
+
+static bool lesson_is_help(const char *s) {
+  return strcmp(s, "help") == 0 || strcmp(s, "--help") == 0 ||
+         strcmp(s, "-h") == 0 || strcmp(s, "usage") == 0;
+}
+
+static bool lesson_ieq(const char *a, const char *b) {
+  while (*a && *b) {
+    if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return false;
+    a++;
+    b++;
+  }
+  return *a == *b;
+}
+
+static void print_lessons(void) {
+  printf("ez %s - Energetic Z\n\n", EZ_VERSION);
+  printf("%d lessons, built into this binary. Read one with:\n", EZ_LESSON_COUNT);
+  printf("  ez lesson <number>     e.g. ez lesson 1\n");
+  printf("  ez lesson <slug>       e.g. ez lesson welcome\n\n");
+
+  const char *group = NULL;
+  for (int i = 0; i < EZ_LESSON_COUNT; i++) {
+    const EzLesson *l = &ez_lessons[i];
+    if (!group || strcmp(group, l->group) != 0) {
+      group = l->group;
+      printf("%s\n", group);
+    }
+    printf("  %2d. %-38s %2d min  (%s)\n", i + 1, l->title, l->minutes, l->slug);
+  }
+}
+
+static int cmd_lesson(int argc, char **argv) {
+  if (argc < 1 || strcmp(argv[0], "list") == 0 || strcmp(argv[0], "--list") == 0) {
+    print_lessons();
+    return 0;
+  }
+  if (lesson_is_help(argv[0])) {
+    printf("usage: ez lesson [number|slug]\n\n");
+    printf("  ez lesson              list every lesson\n");
+    printf("  ez lesson 3            read lesson 3\n");
+    printf("  ez lesson tables       read the lesson whose slug is 'tables'\n");
+    printf("\nLessons are compiled into ez, so they work offline.\n");
+    return 0;
+  }
+
+  int index = -1;
+  char *end = NULL;
+  errno = 0;
+  long number = strtol(argv[0], &end, 10);
+  if (end && *end == '\0' && end != argv[0]) {
+    if (errno != 0 || number < 1 || number > EZ_LESSON_COUNT)
+      fatal_at(0, 0, "lesson number %ld is out of range (1-%d)", number, EZ_LESSON_COUNT);
+    index = (int)number - 1;
+  } else {
+    for (int i = 0; i < EZ_LESSON_COUNT; i++) {
+      if (lesson_ieq(argv[0], ez_lessons[i].slug)) {
+        index = i;
+        break;
+      }
+    }
+  }
+
+  if (index < 0) fatal_at(0, 0, "unknown lesson '%s' (try: ez lesson)", argv[0]);
+
+  const EzLesson *l = &ez_lessons[index];
+  printf("Lesson %d/%d - %s\n", index + 1, EZ_LESSON_COUNT, l->title);
+  printf("%s - %d min - ez lesson %s\n\n", l->group, l->minutes, l->slug);
+  fputs(l->body, stdout);
+  size_t len = strlen(l->body);
+  if (len > 0 && l->body[len - 1] != '\n') putchar('\n');
+  return 0;
 }
 
 /* ---------- USE expansion ---------- */
@@ -375,6 +459,8 @@ int main(int argc, char **argv) {
   if (strcmp(cmd, "build") == 0) return cmd_build(argc - 2, argv + 2);
   if (strcmp(cmd, "c") == 0) return cmd_c(argc - 2, argv + 2);
   if (strcmp(cmd, "check") == 0) return cmd_check(argc - 2, argv + 2);
+  if (strcmp(cmd, "lesson") == 0 || strcmp(cmd, "lessons") == 0)
+    return cmd_lesson(argc - 2, argv + 2);
   if (strcmp(cmd, "version") == 0 || strcmp(cmd, "--version") == 0 ||
       strcmp(cmd, "-v") == 0) {
     printf("ez %s - Energetic Z\n", EZ_VERSION);
