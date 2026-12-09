@@ -41,7 +41,7 @@ Environment variables:
 
 | Variable | Default |
 |---|---|
-| `VERSION` | `0.7.0` |
+| `VERSION` | `0.7.1` |
 | `REVISION` | `1` |
 | `ARCH` | `dpkg --print-architecture` |
 | `PREFIX` | Termux `$PREFIX`, otherwise `/usr` |
@@ -53,6 +53,8 @@ The package installs:
 - `$PREFIX/share/ez-lang/examples/*.ez`
 - `$PREFIX/share/doc/ez-lang/README.md`
 - `$PREFIX/share/doc/ez-lang/LICENSE` (GPLv3)
+- `$PREFIX/share/man/man1/ez.1`
+- `$PREFIX/share/man/man7/ez-lesson*.7`
 
 The lessons are embedded in the `ez` binary, so no separate documentation
 directory is needed for `ez lesson`.
@@ -144,7 +146,7 @@ $ pkg install ez-lang
 
 ```console
 $ ./packaging/build-deb.sh
-$ sudo apt install ./docs/apt/pool/main/e/ez-lang/ez-lang_0.7.0-1_amd64.deb
+$ sudo apt install ./docs/apt/pool/main/e/ez-lang/ez-lang_0.7.1-1_amd64.deb
 ```
 
 Do not mix Debian and Termux packages in the same repository directory: their
@@ -163,14 +165,14 @@ TERMUX_PKG_HOMEPAGE=https://github.com/Natarizki/ez-lang
 TERMUX_PKG_DESCRIPTION="Energetic Z, a tiny SQL-flavored language that compiles to C"
 TERMUX_PKG_LICENSE="GPL-3.0-only"
 TERMUX_PKG_MAINTAINER="@Natarizki"
-TERMUX_PKG_VERSION=0.7.0
+TERMUX_PKG_VERSION=0.7.1
 TERMUX_PKG_SRCURL=https://github.com/Natarizki/ez-lang/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz
 TERMUX_PKG_SHA256=...
 TERMUX_PKG_DEPENDS="clang"
 TERMUX_PKG_BUILD_IN_SRC=true
 
 termux_step_make() {
-    make
+    make ez man
 }
 
 termux_step_make_install() {
@@ -178,6 +180,9 @@ termux_step_make_install() {
     install -d "$TERMUX_PREFIX/share/ez-lang/examples"
     install -m644 examples/*.ez "$TERMUX_PREFIX/share/ez-lang/examples/"
     install -Dm644 LICENSE "$TERMUX_PREFIX/share/doc/ez-lang/LICENSE"
+    install -Dm644 man/ez.1 "$TERMUX_PREFIX/share/man/man1/ez.1"
+    install -d "$TERMUX_PREFIX/share/man/man7"
+    install -m644 build/man/man7/*.7 "$TERMUX_PREFIX/share/man/man7/"
 }
 ```
 

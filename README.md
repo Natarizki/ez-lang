@@ -32,10 +32,10 @@ $ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/a
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.7.0 - Energetic Z
+ez 0.7.1 - Energetic Z
 ```
 
-The public key is installed in apt's trusted keyring, and apt verifies the repository's signed `InRelease` metadata on every update. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, and the full GPLv3 text is in `$PREFIX/share/doc/ez-lang/LICENSE`.
+The public key is installed in apt's trusted keyring, and apt verifies the repository's signed `InRelease` metadata on every update. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, manual pages in `$PREFIX/share/man` (`man ez`, `man ez-lesson`), and the full GPLv3 text in `$PREFIX/share/doc/ez-lang/LICENSE`.
 
 ### Build from source
 
@@ -44,7 +44,7 @@ ez-lang is written in C11 and has no dependencies beyond a C compiler and `make`
 ```console
 $ make
 $ ./ez version
-ez 0.7.0 - Energetic Z
+ez 0.7.1 - Energetic Z
 ```
 
 The `ez` binary embeds its runtime, so it is the only file you need to keep. To install it for the current prefix:
@@ -83,6 +83,8 @@ The same lessons are compiled into the binary, so you can learn without a browse
 $ ez lesson
 $ ez lesson 1
 $ ez lesson software-3d
+$ man ez-lesson
+$ man ez-lesson-welcome
 ```
 
 ![A spinning colored cube rendered by ez-lang](docs/assets/software3d.gif)
@@ -775,6 +777,8 @@ ez-lang/
 │   └── ezrt.c      arena, strings, conversions, I/O
 ├── tools/embed.c          embeds the runtime into the compiler
 ├── tools/embed_lessons.c  embeds the lessons for `ez lesson`
+├── tools/lessons_to_man.c converts the lessons into man(7) pages
+├── man/ez.1               top-level ez(1) manual page
 ├── examples/       hello, math, ask, temperature, fizzbuzz, factorial, tables, list, primes, query, builtins, files, args, trycatch, use, objects, software3d
 ├── apps/           complete programs written in ez-lang (ezdo task manager)
 ├── docs/           static tutorial site published with GitHub Pages
@@ -787,10 +791,10 @@ ez-lang/
 
 ```console
 $ make test
-138 passed, 0 failed
+139 passed, 0 failed
 ```
 
-The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help` and `ez lesson`. `make bench` separately verifies the benchmark checksums.
+The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help`, `ez lesson`, and generated man pages. `make bench` separately verifies the benchmark checksums.
 
 ## Roadmap
 

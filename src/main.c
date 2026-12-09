@@ -36,6 +36,7 @@ static void usage(void) {
   printf("  ez lesson software-3d          read a lesson by slug\n");
   printf("\n");
   printf("The C compiler is taken from $CC (default: cc).\n");
+  printf("Manual pages (when installed): man ez, man ez-lesson\n");
   printf("Full course and reference: https://natarizki.github.io/ez-lang/\n");
 }
 
@@ -68,6 +69,7 @@ static void print_lessons(void) {
     }
     printf("  %2d. %-38s %2d min  (%s)\n", i + 1, l->title, l->minutes, l->slug);
   }
+  printf("\nManual: man ez-lesson   (or man ez-lesson-<slug>)\n");
 }
 
 static int cmd_lesson(int argc, char **argv) {

@@ -4,7 +4,7 @@
 #   ./packaging/build-deb.sh
 #
 # Environment:
-#   VERSION   upstream version (default: 0.7.0)
+#   VERSION   upstream version (default: 0.7.1)
 #   REVISION  Debian revision  (default: 1)
 #   ARCH      package architecture (default: dpkg --print-architecture)
 #   PREFIX    install prefix (default: Termux $PREFIX, else /usr)
@@ -14,7 +14,7 @@ umask 022
 
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-version=${VERSION:-0.7.0}
+version=${VERSION:-0.7.1}
 revision=${REVISION:-1}
 arch=${ARCH:-$(dpkg --print-architecture)}
 pkg=ez-lang
@@ -31,18 +31,22 @@ prefix=$PREFIX
 out=${OUT:-$repo/docs/apt/pool/main/e/$pkg}
 deb=$out/${pkg}_${version}-${revision}_${arch}.deb
 
-make -C "$repo" ez >/dev/null
+make -C "$repo" ez man >/dev/null
 
 stage=$repo/build/deb-stage
 rm -rf "$stage"
 mkdir -p "$stage/DEBIAN" \
          "$stage$prefix/bin" \
          "$stage$prefix/share/doc/$pkg" \
-         "$stage$prefix/share/$pkg/examples"
+         "$stage$prefix/share/$pkg/examples" \
+         "$stage$prefix/share/man/man1" \
+         "$stage$prefix/share/man/man7"
 
 install -m 755 "$repo/ez" "$stage$prefix/bin/ez"
 install -m 644 "$repo/README.md" "$stage$prefix/share/doc/$pkg/README.md"
 install -m 644 "$repo/LICENSE" "$stage$prefix/share/doc/$pkg/LICENSE"
+install -m 644 "$repo/man/ez.1" "$stage$prefix/share/man/man1/ez.1"
+install -m 644 "$repo"/build/man/man7/*.7 "$stage$prefix/share/man/man7/"
 cp -R "$repo/examples/." "$stage$prefix/share/$pkg/examples/"
 find "$stage$prefix/share/$pkg/examples" -type f -exec chmod 644 {} +
 

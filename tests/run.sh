@@ -212,6 +212,19 @@ case "$lessonrange" in
   *) bad "lesson range" "got: $lessonrange" ;;
 esac
 
+# ---------- man pages ----------
+if [ -f build/man/man1/ez.1 ] && [ -f build/man/man7/ez-lesson.7 ] && \
+   [ -f build/man/man7/ez-lesson-software-3d.7 ]; then
+  if grep -q 'Welcome to Energetic Z' build/man/man7/ez-lesson-welcome.7 && \
+     grep -q 'From math to pixels' build/man/man7/ez-lesson-software-3d.7; then
+    ok
+  else
+    bad "man pages" "missing expected lesson content"
+  fi
+else
+  bad "man pages" "missing generated man files"
+fi
+
 # ---------- version ----------
 v=$("$EZ" version 2>&1)
 case "$v" in *"Energetic Z"*) ok ;; *) bad "version" "got: $v" ;; esac

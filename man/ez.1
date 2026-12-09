@@ -1,0 +1,116 @@
+.TH EZ 1 "2026-12-10" "ez-lang 0.7.1" "User Commands"
+.SH NAME
+ez \- Energetic Z, a small SQL\-flavored language that compiles to C
+.SH SYNOPSIS
+.B ez
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B ez
+translates Energetic Z source into C, invokes the C compiler, and runs or
+builds the resulting native binary. The compiler, its runtime, and the
+eighteen\-lesson course are embedded in the binary.
+.PP
+The C compiler is taken from
+.BR $CC
+(default
+.BR cc ).
+.SH COMMANDS
+.TP
+.B run \fIfile.ez\fR [\fIargs...\fR]
+Compile the program, cache the native binary, and run it. Arguments after the
+file are passed to the program and are available through
+.BR ARGS .
+.TP
+.B build \fIfile.ez\fR [\fB\-o\fR \fIout\fR]
+Compile the program to a standalone native binary.
+.TP
+.B check \fIfile.ez\fR
+Parse and type\-check the source without invoking the C compiler.
+.TP
+.B c \fIfile.ez\fR
+Print the generated C source to standard output.
+.TP
+.B lesson [\fInumber\fR|\fIslug\fR]
+With no argument, list all lessons. With a number or slug, print that lesson
+to the terminal. The lessons work offline.
+.TP
+.B version
+Print the compiler version.
+.TP
+.B help
+Show the command summary and the lesson commands.
+.SH LESSONS
+The lessons are also installed as manual pages. Start with
+.BR ez\-lesson (7)
+for the index, or open a lesson directly:
+.TP
+.B man ez\-lesson\-welcome
+Why another language?
+.TP
+.B man ez\-lesson\-install
+Install and run your first program.
+.TP
+.B man ez\-lesson\-software\-3d
+Build a software 3D renderer.
+.PP
+Run
+.B ez lesson
+to see the complete ordered list and the slug for every lesson.
+.SH ENVIRONMENT
+.TP
+.B CC
+C compiler used for generated code. Defaults to
+.BR cc .
+.TP
+.B EZ_CACHE_DIR
+Directory for cached C files and binaries. If unset,
+.B $XDG_CACHE_HOME/ez
+is used, then
+.IR ~/.cache/ez .
+.SH FILES
+.TP
+.I ~/.cache/ez
+Default cache for compiled programs.
+.TP
+.I $PREFIX/share/doc/ez\-lang/LICENSE
+Full GPLv3 license text, when installed from the Termux package.
+.SH EXAMPLES
+Run the bundled hello example:
+.PP
+.RS 4
+.nf
+\f(CWez run $PREFIX/share/ez\-lang/examples/hello.ez\fP
+.fi
+.RE
+.PP
+Read lesson 1 offline:
+.PP
+.RS 4
+.nf
+\f(CWez lesson 1\fP
+.fi
+.RE
+.PP
+Open the course in the manual viewer:
+.PP
+.RS 4
+.nf
+\f(CWman ez\-lesson\fP
+.fi
+.RE
+.SH EXIT STATUS
+.B ez
+exits 0 on success and non\-zero when compilation, checking, or the program
+fails.
+.SH SEE ALSO
+.BR ez\-lesson (7),
+.BR ez\-lesson\-welcome (7),
+.BR cc (1),
+.BR man (1).
+.SH LICENSE
+ez\-lang is licensed under the GNU General Public License, version 3 only
+(\fBGPL\-3.0\-only\fR). It comes with no warranty, to the extent permitted by
+law.
+.SH WEBSITE
+https://natarizki.github.io/ez\-lang/

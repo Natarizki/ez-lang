@@ -7,7 +7,7 @@ At the time of writing, the suite reports:
 ```console
 $ make test
 ...
-138 passed, 0 failed
+139 passed, 0 failed
 ```
 
 There are four kinds of check.
