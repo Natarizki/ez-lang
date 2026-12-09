@@ -1,4 +1,30 @@
-## What you need
+## Install with apt (Termux)
+
+On Termux you do not need to build anything. The project hosts an APT repository:
+
+```console
+$ echo "deb [trusted=yes] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ pkg update
+$ pkg install ez-lang
+$ ez version
+ez 0.6.0 - Energetic Z
+```
+
+The repository is unsigned (hence `[trusted=yes]`) and the hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). The examples land in `$PREFIX/share/ez-lang/examples`:
+
+```console
+$ ez run $PREFIX/share/ez-lang/examples/hello.ez
+Hello, World!
+```
+
+To remove it later:
+
+```console
+$ pkg uninstall ez-lang
+$ rm $PREFIX/etc/apt/sources.list.d/ez-lang.list
+```
+
+## What you need to build from source
 
 Energetic Z is written in C11 and has no dependencies beyond a C compiler and `make`.
 

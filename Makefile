@@ -28,7 +28,22 @@ test: ez
 bench: ez
 	./bench/run.sh
 
+PREFIX ?= /usr/local
+BINDIR ?= $(PREFIX)/bin
+DATADIR ?= $(PREFIX)/share/ez-lang
+DESTDIR ?=
+
+install: ez
+	install -d "$(DESTDIR)$(BINDIR)"
+	install -m 755 ez "$(DESTDIR)$(BINDIR)/ez"
+	install -d "$(DESTDIR)$(DATADIR)/examples"
+	install -m 644 examples/*.ez "$(DESTDIR)$(DATADIR)/examples/"
+
+uninstall:
+	rm -f "$(DESTDIR)$(BINDIR)/ez"
+	rm -rf "$(DESTDIR)$(DATADIR)"
+
 clean:
 	rm -rf build ez
 
-.PHONY: all test bench clean
+.PHONY: all test bench install uninstall clean

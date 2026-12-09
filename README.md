@@ -22,6 +22,22 @@ This is **milestone 6**: the compiler, expressions, input/output, blocks, loops,
 
 ## Install
 
+### Termux (pkg / apt)
+
+Termux users can install the compiler from the project's APT repository:
+
+```console
+$ echo "deb [trusted=yes] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ pkg update
+$ pkg install ez-lang
+$ ez version
+ez 0.6.0 - Energetic Z
+```
+
+The repository is unsigned, so it is enabled with `[trusted=yes]`, and the hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`.
+
+### Build from source
+
 ez-lang is written in C11 and has no dependencies beyond a C compiler and `make`.
 
 ```console
@@ -30,7 +46,13 @@ $ ./ez version
 ez 0.6.0 - Energetic Z
 ```
 
-The `ez` binary embeds its runtime, so it is the only file you need to keep.
+The `ez` binary embeds its runtime, so it is the only file you need to keep. To install it for the current prefix:
+
+```console
+$ make install PREFIX=$PREFIX
+```
+
+`make install` also copies the examples to `$PREFIX/share/ez-lang/examples`.
 
 ## Commands
 

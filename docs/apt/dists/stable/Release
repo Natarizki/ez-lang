@@ -1,0 +1,14 @@
+Origin: ez-lang
+Label: ez-lang
+Suite: stable
+Codename: stable
+Architectures: aarch64
+Components: main
+Description: ez-lang APT repository
+Date: Wed, 09 Dec 2026 07:36:18 +0000
+MD5Sum:
+ 3b9a1083ccde36019b1419f81269a4e7 693 main/binary-aarch64/Packages
+ 9c673f1a4d65366aa56b54b2bc64191b 465 main/binary-aarch64/Packages.gz
+SHA256:
+ af0f5acd39e7029b5db33a1528a528169887ca96c976f1ec39c2575a357ed03d 693 main/binary-aarch64/Packages
+ ea9b1a3d47ceacf3871cefa1d8ce1c6ee520b1f1abe85a440f39c8030c8a7a3e 465 main/binary-aarch64/Packages.gz

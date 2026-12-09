@@ -1,3 +1,5 @@
 -- hello.ez -- the first ez-lang program
 SET name TO "World";
 SHOW "Hello, " + name + "!";
+
+SHOW "Hello!";
