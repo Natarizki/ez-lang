@@ -4,14 +4,14 @@ On Termux you do not need to build anything. The project hosts a signed APT repo
 
 ```console
 $ curl -fsSL https://natarizki.github.io/ez-lang/apt/ez-lang.gpg -o $PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg
-$ echo "deb [signed-by=$PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
 $ pkg update
 $ pkg install ez-lang
 $ ez version
 ez 0.7.0 - Energetic Z
 ```
 
-The package is signed with the `ez-lang` repository key, and `[signed-by=...]` scopes that key to this source. The hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). The examples land in `$PREFIX/share/ez-lang/examples`:
+The package is signed with the `ez-lang` repository key, which is installed in apt's trusted keyring. Keep the `deb` line on one line; a wrapped source entry makes apt report `Malformed entry`. The hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). The examples land in `$PREFIX/share/ez-lang/examples`:
 
 ```console
 $ ez run $PREFIX/share/ez-lang/examples/hello.ez

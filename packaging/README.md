@@ -120,9 +120,10 @@ Use a throwaway apt state so your system lists are untouched:
 
 ```console
 $ t=$(mktemp -d)
-$ echo "deb [signed-by=$PWD/docs/apt/ez-lang.gpg] file://$PWD/docs/apt stable main" > "$t/sources.list"
+$ echo "deb file://$PWD/docs/apt stable main" > "$t/sources.list"
 $ apt-get -o Dir::Etc::sourcelist="$t/sources.list" \
           -o Dir::Etc::sourceparts=- \
+          -o Dir::Etc::trusted="$PWD/docs/apt/ez-lang.gpg" \
           -o Dir::State::lists="$t/lists" \
           -o Dir::Cache="$t/cache" update
 ```
@@ -131,7 +132,7 @@ To install it for real from the hosted repository on Termux:
 
 ```console
 $ curl -fsSL https://natarizki.github.io/ez-lang/apt/ez-lang.gpg -o $PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg
-$ echo "deb [signed-by=$PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
 $ pkg update
 $ pkg install ez-lang
 ```

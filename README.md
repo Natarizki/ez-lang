@@ -28,14 +28,14 @@ Termux users can install the compiler from the project's signed APT repository:
 
 ```console
 $ curl -fsSL https://natarizki.github.io/ez-lang/apt/ez-lang.gpg -o $PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg
-$ echo "deb [signed-by=$PREFIX/etc/apt/trusted.gpg.d/ez-lang.gpg] https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
+$ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/apt/sources.list.d/ez-lang.list
 $ pkg update
 $ pkg install ez-lang
 $ ez version
 ez 0.7.0 - Energetic Z
 ```
 
-The repository is signed, and `[signed-by=...]` limits the key to this source. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, and the full GPLv3 text is in `$PREFIX/share/doc/ez-lang/LICENSE`.
+The public key is installed in apt's trusted keyring, and apt verifies the repository's signed `InRelease` metadata on every update. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, and the full GPLv3 text is in `$PREFIX/share/doc/ez-lang/LICENSE`.
 
 ### Build from source
 
