@@ -1,4 +1,23 @@
 Package: ez-lang
+Version: 0.8.0-1
+Architecture: aarch64
+Maintainer: Natarizki <natarizki@users.noreply.github.com>
+Installed-Size: 492
+Depends: clang | gcc
+Section: devel
+Priority: optional
+Homepage: https://github.com/Natarizki/ez-lang
+Description: Energetic Z, a tiny SQL-flavored language that compiles to C
+ ez-lang (Energetic Z) is a small programming language with SQL-style
+ keywords. Programs are transpiled to C and compiled to native binaries
+ with the system C compiler.
+ .
+ This package installs the ez compiler and the example programs.
+Filename: pool/main/e/ez-lang/ez-lang_0.8.0-1_aarch64.deb
+Size: 93048
+SHA256: 54967ddfc751200cea67f2bd76b9393eac6c38732b1b2ed36950b56863c7a3eb
+
+Package: ez-lang
 Version: 0.7.1-1
 Architecture: aarch64
 Maintainer: Natarizki <natarizki@users.noreply.github.com>

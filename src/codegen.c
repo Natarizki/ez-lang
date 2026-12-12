@@ -704,6 +704,122 @@ static void gen_expr(Cg *cg, Expr *e, Buf *b) {
   }
 }
 
+/* ---------- autofree ownership ---------- */
+
+static bool is_heap_type(EzType t) {
+  return t == TY_TEXT || is_list_type(t) || t == TY_OBJECT;
+}
+
+/* True when evaluating `e` for a slot of type `target` yields a fresh owned
+ * reference in the temp (concat, list/object literals, TEXT-producing
+ * builtins, conversions to TEXT, and user calls, which by convention return
+ * an owned reference). Names, fields, elements, literals and ARGS are
+ * borrowed aliases. */
+static bool expr_owned_temp(Expr *e, EzType target) {
+  if (!e) return false;
+  if (target == TY_TEXT && e->type != TY_TEXT) return true;
+  switch (e->kind) {
+    case EX_LIST:
+      return true;
+    case EX_BINARY:
+      return e->u.binary.op == TK_PLUS && e->type == TY_TEXT;
+    case EX_CAST:
+      if (e->u.cast.to == TY_TEXT && e->u.cast.a->type != TY_TEXT) return true;
+      return expr_owned_temp(e->u.cast.a, target);
+    case EX_CALL:
+      if (e->u.call.ctor) return true;
+      switch (e->u.call.builtin) {
+        case BI_UPPER:
+        case BI_LOWER:
+        case BI_TRIM:
+        case BI_SUBSTR:
+        case BI_REPLACE:
+        case BI_READ_FILE:
+          return true;
+        case BI_NONE:
+          return true;
+        default:
+          return false;
+      }
+    case EX_METHOD:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static void gen_retain_ref(Buf *b, EzType t, TypeDef *obj, const char *expr) {
+  if (t == TY_TEXT) {
+    buf_addf(b, "ez_str_retain(%s)", expr);
+  } else if (is_list_type(t)) {
+    buf_addf(b, "ez_list_retain(%s)", expr);
+  } else if (t == TY_OBJECT && obj) {
+    buf_addf(b, "o_%s_retain(%s)", obj->name, expr);
+  } else {
+    buf_add(b, expr);
+  }
+}
+
+static void gen_release_call(Buf *b, EzType t, TypeDef *obj, const char *expr) {
+  if (t == TY_TEXT) {
+    buf_addf(b, "ez_str_release(%s)", expr);
+  } else if (is_list_type(t)) {
+    buf_addf(b, "ez_list_release(%s)", expr);
+  } else if (t == TY_OBJECT && obj) {
+    buf_addf(b, "o_%s_release(%s)", obj->name, expr);
+  } else {
+    buf_addf(b, "(void)(%s)", expr);
+  }
+}
+
+/* Release a variable slot's owned reference and reset it to NULL. The slot
+ * either goes out of scope or is about to be reassigned; the checker already
+ * rejects reads before assignment in a fresh iteration/scope. */
+static void gen_release_var(Buf *out, Var *v, const char *guard) {
+  if (!is_heap_type(v->type)) return;
+  if (guard) buf_addf(out, "  if (%s != %s) {\n", v->cname, guard);
+  buf_add(out, "    ");
+  gen_release_call(out, v->type, v->obj, v->cname);
+  buf_add(out, ";\n");
+  buf_addf(out, "    %s = NULL;\n", v->cname);
+  if (guard) buf_add(out, "  }\n");
+}
+
+static void gen_free_scope_vars(Cg *cg, Buf *out, Scope *sc) {
+  (void)cg;
+  if (!sc) return;
+  for (int i = 0; i < sc->count; i++) gen_release_var(out, sc->vars[i], NULL);
+}
+
+static void gen_sweep_vars(Cg *cg, Buf *out, Scope *root, const char *guard) {
+  for (int i = 0; i < cg->info->var_count; i++) {
+    Var *v = cg->info->all_vars[i];
+    if (scope_root(v->scope) != root) continue;
+    gen_release_var(out, v, guard);
+  }
+}
+
+/* After `_t_<id>` holds the RHS value: retain it into `v`, release v's old
+ * reference, and release the temp's own reference when the RHS was fresh. */
+static void gen_store_temp(Cg *cg, Buf *out, Var *v, TypeDef *obj, int id,
+                           bool owned_temp) {
+  char tmp[32], oldname[32];
+  snprintf(tmp, sizeof tmp, "_t_%d", id);
+  snprintf(oldname, sizeof oldname, "_old_%d", id);
+  buf_addf(out, "  %s _old_%d = %s;\n", c_type(v->type), id, v->cname);
+  buf_addf(out, "  %s = ", v->cname);
+  gen_retain_ref(out, v->type, obj, tmp);
+  buf_add(out, ";\n");
+  buf_add(out, "  ");
+  gen_release_call(out, v->type, obj, oldname);
+  buf_add(out, ";\n");
+  if (owned_temp) {
+    buf_add(out, "  ");
+    gen_release_call(out, v->type, obj, tmp);
+    buf_add(out, ";\n");
+  }
+}
+
 /* ---------- statements ---------- */
 
 static void gen_stmt(Cg *cg, Stmt *s, Buf *out);
@@ -750,6 +866,13 @@ static void gen_body(Cg *cg, Stmt **body, int count, Buf *out) {
   for (int i = 0; i < count; i++) gen_stmt(cg, body[i], out);
 }
 
+/* Body plus autofree of the variables declared directly in its lexical
+ * scope. Inside loop bodies this runs once per iteration. */
+static void gen_body_scoped(Cg *cg, Stmt **body, int count, Scope *sc, Buf *out) {
+  gen_body(cg, body, count, out);
+  gen_free_scope_vars(cg, out, sc);
+}
+
 static void gen_select(Cg *cg, Stmt *s, Buf *out) {
   int id = cg->temp_id++;
   TableDef *td = s->u.select.table_def;
@@ -791,6 +914,7 @@ static void gen_select(Cg *cg, Stmt *s, Buf *out) {
     buf_addf(out, "  if (_limit_%d >= 0 && _n_%d > _limit_%d) _n_%d = _limit_%d;\n", id, id,
              id, id, id);
     buf_addf(out, "  ez_show(ez_val_int(_n_%d)); ez_newline();\n", id);
+    buf_addf(out, "  ez_list_release(_rows_%d);\n", id);
     buf_add(out, "}\n");
     return;
   }
@@ -813,7 +937,9 @@ static void gen_select(Cg *cg, Stmt *s, Buf *out) {
              s->u.select.col_indices[i]);
   }
   buf_add(out, "    ez_newline();\n");
-  buf_add(out, "  }\n}\n");
+  buf_add(out, "  }\n");
+  buf_addf(out, "  ez_list_release(_rows_%d);\n", id);
+  buf_add(out, "}\n");
 }
 
 static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
@@ -823,9 +949,20 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
   switch (s->kind) {
     case ST_SET: {
       Var *v = s->u.set.var;
-      buf_addf(out, "%s = ", v->cname);
-      gen_as(cg, s->u.set.value, v->type, out);
-      buf_add(out, ";\n");
+      if (is_heap_type(v->type)) {
+        int id = cg->temp_id++;
+        TypeDef *obj = v->obj ? v->obj : s->u.set.value->obj;
+        buf_addf(out, "{\n  %s _t_%d = ", c_type(v->type), id);
+        gen_as(cg, s->u.set.value, v->type, out);
+        buf_add(out, ";\n");
+        gen_store_temp(cg, out, v, obj, id,
+                       expr_owned_temp(s->u.set.value, v->type));
+        buf_add(out, "}\n");
+      } else {
+        buf_addf(out, "%s = ", v->cname);
+        gen_as(cg, s->u.set.value, v->type, out);
+        buf_add(out, ";\n");
+      }
       break;
     }
     case ST_SET_FIELD: {
@@ -834,24 +971,54 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       TypeDef *td = target->u.field.recv->obj;
       if (!fd || !td)
         fatal_at(s->line, s->col, "internal error: unresolved field assignment");
-      buf_addf(out, "((%s *)ez_obj_check(", td->cname);
-      gen_expr(cg, target->u.field.recv, out);
-      buf_addf(out, "))->f%d = ", fd->index);
-      gen_as(cg, s->u.set_field.value, fd->type, out);
-      buf_add(out, ";\n");
+      if (fd->type == TY_TEXT) {
+        int id = cg->temp_id++;
+        bool owned = expr_owned_temp(s->u.set_field.value, TY_TEXT);
+        buf_addf(out, "{\n  void *_o_%d = ez_obj_check(", id);
+        gen_expr(cg, target->u.field.recv, out);
+        buf_addf(out, ");\n  EzStr *_t_%d = ", id);
+        gen_as(cg, s->u.set_field.value, TY_TEXT, out);
+        buf_addf(out, ";\n  EzStr *_old_%d = ((%s *)_o_%d)->f%d;\n", id, td->cname, id,
+                 fd->index);
+        buf_addf(out, "  ((%s *)_o_%d)->f%d = ez_str_retain(_t_%d);\n", td->cname, id,
+                 fd->index, id);
+        buf_addf(out, "  ez_str_release(_old_%d);\n", id);
+        if (owned) buf_addf(out, "  ez_str_release(_t_%d);\n", id);
+        buf_add(out, "}\n");
+      } else {
+        buf_addf(out, "((%s *)ez_obj_check(", td->cname);
+        gen_expr(cg, target->u.field.recv, out);
+        buf_addf(out, "))->f%d = ", fd->index);
+        gen_as(cg, s->u.set_field.value, fd->type, out);
+        buf_add(out, ";\n");
+      }
       break;
     }
     case ST_SET_INDEX: {
       Expr *target = s->u.set_index.target;
       EzType elem = list_elem_type(target->u.index.a->type);
       if (elem == TY_NOTHING) elem = s->u.set_index.value->type;
-      buf_add(out, "ez_list_set(");
-      gen_expr(cg, target->u.index.a, out);
-      buf_add(out, ", (int64_t)(");
-      gen_as(cg, target->u.index.index, TY_INT, out);
-      buf_add(out, "), ");
-      gen_boxed_as(cg, s->u.set_index.value, elem, out);
-      buf_add(out, ");\n");
+      if (elem == TY_TEXT) {
+        int id = cg->temp_id++;
+        bool owned = expr_owned_temp(s->u.set_index.value, TY_TEXT);
+        buf_addf(out, "{\n  EzList *_l_%d = ", id);
+        gen_expr(cg, target->u.index.a, out);
+        buf_addf(out, ";\n  int64_t _i_%d = (int64_t)(", id);
+        gen_as(cg, target->u.index.index, TY_INT, out);
+        buf_addf(out, ");\n  EzStr *_t_%d = ", id);
+        gen_as(cg, s->u.set_index.value, TY_TEXT, out);
+        buf_addf(out, ";\n  ez_list_set(_l_%d, _i_%d, ez_val_text(_t_%d));\n", id, id, id);
+        if (owned) buf_addf(out, "  ez_str_release(_t_%d);\n", id);
+        buf_add(out, "}\n");
+      } else {
+        buf_add(out, "ez_list_set(");
+        gen_expr(cg, target->u.index.a, out);
+        buf_add(out, ", (int64_t)(");
+        gen_as(cg, target->u.index.index, TY_INT, out);
+        buf_add(out, "), ");
+        gen_boxed_as(cg, s->u.set_index.value, elem, out);
+        buf_add(out, ");\n");
+      }
       break;
     }
     case ST_SHOW:
@@ -880,7 +1047,13 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
         case TY_INT: buf_addf(out, "%s = ez_read_int();\n", v->cname); break;
         case TY_DEC: buf_addf(out, "%s = ez_read_dec();\n", v->cname); break;
         case TY_BOOL: buf_addf(out, "%s = ez_read_bool();\n", v->cname); break;
-        case TY_TEXT: buf_addf(out, "%s = ez_read_text();\n", v->cname); break;
+        case TY_TEXT: {
+          int id = cg->temp_id++;
+          buf_addf(out, "{\n  EzStr *_t_%d = ez_read_text();\n", id);
+          gen_store_temp(cg, out, v, NULL, id, true);
+          buf_add(out, "}\n");
+          break;
+        }
         default:
           fatal_at(s->line, s->col, "cannot ASK into a %s variable", type_name(v->type));
       }
@@ -890,11 +1063,13 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       buf_add(out, "if (");
       gen_expr(cg, s->u.when.cond, out);
       buf_add(out, ") {\n");
-      gen_body(cg, s->u.when.body, s->u.when.body_count, out);
+      gen_body_scoped(cg, s->u.when.body, s->u.when.body_count, s->u.when.then_scope,
+                      out);
       buf_add(out, "}");
       if (s->u.when.otherwise_count > 0) {
         buf_add(out, " else {\n");
-        gen_body(cg, s->u.when.otherwise, s->u.when.otherwise_count, out);
+        gen_body_scoped(cg, s->u.when.otherwise, s->u.when.otherwise_count,
+                        s->u.when.otherwise_scope, out);
         buf_add(out, "}");
       }
       buf_add(out, "\n");
@@ -906,7 +1081,8 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       gen_as(cg, s->u.repeat.count, TY_INT, out);
       buf_addf(out, ";\n  for (int64_t _rep_i_%d = 0; _rep_i_%d < _rep_n_%d; _rep_i_%d++) {\n",
                id, id, id, id);
-      gen_body(cg, s->u.repeat.body, s->u.repeat.body_count, out);
+      gen_body_scoped(cg, s->u.repeat.body, s->u.repeat.body_count, s->u.repeat.body_scope,
+                      out);
       buf_add(out, "  }\n}\n");
       break;
     }
@@ -914,7 +1090,8 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       buf_add(out, "while (");
       gen_expr(cg, s->u.whileloop.cond, out);
       buf_add(out, ") {\n");
-      gen_body(cg, s->u.whileloop.body, s->u.whileloop.body_count, out);
+      gen_body_scoped(cg, s->u.whileloop.body, s->u.whileloop.body_count,
+                      s->u.whileloop.body_scope, out);
       buf_add(out, "}\n");
       break;
     }
@@ -926,7 +1103,8 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       buf_addf(out, ";\n  %s = ", v->cname);
       gen_as(cg, s->u.forloop.from, TY_INT, out);
       buf_addf(out, ";\n  while (%s <= _for_end_%d) {\n", v->cname, id);
-      gen_body(cg, s->u.forloop.body, s->u.forloop.body_count, out);
+      gen_body_scoped(cg, s->u.forloop.body, s->u.forloop.body_count, s->u.forloop.body_scope,
+                      out);
       buf_addf(out, "    if (%s == _for_end_%d) break;\n    %s++;\n", v->cname, id,
                v->cname);
       buf_add(out, "  }\n}\n");
@@ -939,7 +1117,24 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
     case ST_CREATE_TYPE:
       break;
     case ST_GIVE:
-      if (cg->try_depth > 0) {
+      if (is_heap_type(cg->cur_func->ret)) {
+        int id = cg->temp_id++;
+        char retname[32];
+        snprintf(retname, sizeof retname, "_ret_%d", id);
+        buf_addf(out, "{\n  %s %s = ", c_type(cg->cur_func->ret), retname);
+        gen_as(cg, s->u.give.value, cg->cur_func->ret, out);
+        buf_add(out, ";\n");
+        bool need_retain = s->u.give.value->kind != EX_NAME &&
+                           !expr_owned_temp(s->u.give.value, cg->cur_func->ret);
+        if (need_retain) {
+          buf_addf(out, "  %s = ", retname);
+          gen_retain_ref(out, cg->cur_func->ret, cg->cur_func->ret_obj, retname);
+          buf_add(out, ";\n");
+        }
+        gen_sweep_vars(cg, out, scope_root(cg->cur_func->scope), retname);
+        for (int i = 0; i < cg->try_depth; i++) buf_add(out, "  ez_try_pop();\n");
+        buf_addf(out, "  return %s;\n}\n", retname);
+      } else if (cg->try_depth > 0) {
         int id = cg->temp_id++;
         buf_addf(out, "{\n  %s _ret_%d = ", c_type(cg->cur_func->ret), id);
         gen_as(cg, s->u.give.value, cg->cur_func->ret, out);
@@ -959,9 +1154,20 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       break;
     case ST_ADD: {
       Var *v = s->u.add.var;
-      buf_addf(out, "ez_list_push(%s, ", v->cname);
-      gen_boxed_as(cg, s->u.add.value, list_elem_type(v->type), out);
-      buf_add(out, ");\n");
+      EzType elem = list_elem_type(v->type);
+      if (elem == TY_TEXT) {
+        int id = cg->temp_id++;
+        bool owned = expr_owned_temp(s->u.add.value, TY_TEXT);
+        buf_addf(out, "{\n  EzStr *_t_%d = ", id);
+        gen_as(cg, s->u.add.value, TY_TEXT, out);
+        buf_addf(out, ";\n  ez_list_push(%s, ez_val_text(_t_%d));\n", v->cname, id);
+        if (owned) buf_addf(out, "  ez_str_release(_t_%d);\n", id);
+        buf_add(out, "}\n");
+      } else {
+        buf_addf(out, "ez_list_push(%s, ", v->cname);
+        gen_boxed_as(cg, s->u.add.value, elem, out);
+        buf_add(out, ");\n");
+      }
       break;
     }
     case ST_FORIN: {
@@ -987,11 +1193,18 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
             fatal_at(s->line, s->col, "internal error: cannot iterate over %s",
                      type_name(v->type));
         }
-        buf_addf(out, "%s(ez_list_get(_it_%d, _ii_%d))", fn, id, id);
+        if (elem == TY_TEXT) {
+          buf_addf(out, "ez_str_retain(%s(ez_list_get(_it_%d, _ii_%d)))", fn, id, id);
+        } else {
+          buf_addf(out, "%s(ez_list_get(_it_%d, _ii_%d))", fn, id, id);
+        }
       }
       buf_add(out, ";\n");
-      gen_body(cg, s->u.forin.body, s->u.forin.body_count, out);
-      buf_add(out, "  }\n}\n");
+      gen_body_scoped(cg, s->u.forin.body, s->u.forin.body_count, s->u.forin.body_scope, out);
+      buf_add(out, "  }\n");
+      if (expr_owned_temp(s->u.forin.list, s->u.forin.list->type))
+        buf_addf(out, "  ez_list_release(_it_%d);\n", id);
+      buf_add(out, "}\n");
       break;
     }
     case ST_INSERT: {
@@ -1003,7 +1216,13 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
         gen_boxed_as(cg, s->u.insert.values[i], td->col_types[i], out);
         buf_add(out, ";\n");
       }
-      buf_addf(out, "  ez_table_push(%s, _row_%d);\n}\n", td->cname, id);
+      buf_addf(out, "  ez_table_push(%s, _row_%d);\n", td->cname, id);
+      for (int i = 0; i < td->ncols; i++) {
+        if (td->col_types[i] == TY_TEXT &&
+            expr_owned_temp(s->u.insert.values[i], TY_TEXT))
+          buf_addf(out, "  ez_str_release(_row_%d[%d].as.s);\n", id, i);
+      }
+      buf_add(out, "}\n");
       break;
     }
     case ST_SELECT:
@@ -1016,12 +1235,18 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       buf_addf(out, "{\n  EzTryFrame _try_%d;\n  ez_try_push(&_try_%d);\n", id, id);
       buf_addf(out, "  if (setjmp(_try_%d.jb) == 0) {\n", id);
       cg->try_depth++;
-      gen_body(cg, s->u.try_.body, s->u.try_.body_count, out);
+      gen_body_scoped(cg, s->u.try_.body, s->u.try_.body_count, s->u.try_.body_scope, out);
       cg->try_depth--;
       buf_add(out, "    ez_try_pop();\n  } else {\n    ez_try_pop();\n");
-      buf_addf(out, "    %s = ez_try_message();\n", s->u.try_.catch_var->cname);
-      buf_addf(out, "    (void)%s;\n", s->u.try_.catch_var->cname);
-      gen_body(cg, s->u.try_.catch_body, s->u.try_.catch_count, out);
+      {
+        int cid = cg->temp_id++;
+        Var *cv = s->u.try_.catch_var;
+        buf_addf(out, "    {\n    EzStr *_t_%d = ez_try_message();\n", cid);
+        gen_store_temp(cg, out, cv, NULL, cid, true);
+        buf_add(out, "    }\n");
+      }
+      gen_body_scoped(cg, s->u.try_.catch_body, s->u.try_.catch_count,
+                      s->u.try_.catch_scope, out);
       buf_add(out, "  }\n}\n");
       break;
     }
@@ -1090,6 +1315,7 @@ static void gen_type_defs(ProgramInfo *info, Buf *out) {
   for (int t = 0; t < info->type_count; t++) {
     TypeDef *td = info->types[t];
     buf_add(out, "typedef struct {\n");
+    buf_add(out, "  size_t _rc;\n");
     for (int i = 0; i < td->nfields; i++)
       buf_addf(out, "  %s f%d;\n", c_type(td->fields[i].type), i);
     buf_addf(out, "} %s;\n", td->cname);
@@ -1100,10 +1326,26 @@ static void gen_type_defs(ProgramInfo *info, Buf *out) {
       if (i) buf_add(out, ", ");
       buf_addf(out, "%s f%d", c_type(td->fields[i].type), i);
     }
-    buf_addf(out, ") {\n  %s *o = (%s *)ez_alloc(sizeof(%s));\n", td->cname, td->cname,
-             td->cname);
-    for (int i = 0; i < td->nfields; i++) buf_addf(out, "  o->f%d = f%d;\n", i, i);
+    buf_addf(out, ") {\n  %s *o = (%s *)ez_alloc(sizeof(%s));\n  o->_rc = 1;\n", td->cname,
+             td->cname, td->cname);
+    for (int i = 0; i < td->nfields; i++) {
+      if (td->fields[i].type == TY_TEXT)
+        buf_addf(out, "  o->f%d = ez_str_retain(f%d);\n", i, i);
+      else
+        buf_addf(out, "  o->f%d = f%d;\n", i, i);
+    }
     buf_add(out, "  return (void *)o;\n}\n\n");
+
+    buf_addf(out, "static __attribute__((unused)) void *o_%s_retain(void *p) {\n", td->name);
+    buf_addf(out, "  if (p) ((%s *)p)->_rc++;\n  return p;\n}\n\n", td->cname);
+    buf_addf(out, "static __attribute__((unused)) void o_%s_release(void *p) {\n", td->name);
+    buf_addf(out, "  %s *o = (%s *)p;\n", td->cname, td->cname);
+    buf_add(out, "  if (!o || --o->_rc != 0) return;\n");
+    for (int i = 0; i < td->nfields; i++) {
+      if (td->fields[i].type == TY_TEXT)
+        buf_addf(out, "  ez_str_release(o->f%d);\n", i);
+    }
+    buf_add(out, "  free(o);\n}\n\n");
 
     buf_addf(out, "static __attribute__((unused)) void o_%s_show(void *v) {\n", td->name);
     buf_addf(out, "  %s *o = (%s *)ez_obj_check(v);\n", td->cname, td->cname);
@@ -1145,7 +1387,20 @@ char *generate_c(Program *p, ProgramInfo *info, const char *file) {
     gen_signature(&cg, f, &fbodies[i]);
     buf_add(&fbodies[i], " {\n");
     declare_scope_vars(&cg, &fbodies[i], f->scope, true);
+    if (f->recv && f->self_var) {
+      buf_add(&fbodies[i], "  self = ");
+      gen_retain_ref(&fbodies[i], TY_OBJECT, f->recv, "self");
+      buf_add(&fbodies[i], ";\n");
+    }
+    for (int j = 0; j < f->nparams; j++) {
+      Var *pv = f->params[j];
+      if (!is_heap_type(pv->type)) continue;
+      buf_addf(&fbodies[i], "  %s = ", pv->cname);
+      gen_retain_ref(&fbodies[i], pv->type, pv->obj, pv->cname);
+      buf_add(&fbodies[i], ";\n");
+    }
     gen_body(&cg, f->body, f->body_count, &fbodies[i]);
+    gen_sweep_vars(&cg, &fbodies[i], scope_root(f->scope), NULL);
     buf_addf(&fbodies[i], "  return %s;\n}\n\n", default_value(f->ret));
     cg.locals_volatile = false;
   }
@@ -1190,7 +1445,7 @@ char *generate_c(Program *p, ProgramInfo *info, const char *file) {
   buf_add(&out, "  ez_args = ez_list_new();\n");
   buf_add(&out,
           "  for (int _ai = 1; _ai < argc; _ai++)\n"
-          "    ez_list_push(ez_args, ez_val_text(ez_str_new(argv[_ai])));\n\n");
+          "    ez_list_push(ez_args, ez_val_text(ez_str_permanent(argv[_ai], strlen(argv[_ai]))));\n\n");
 
   for (int i = 0; i < info->table_count; i++)
     buf_addf(&out, "  %s = ez_table_new(%d);\n", info->tables[i]->cname,
@@ -1198,13 +1453,14 @@ char *generate_c(Program *p, ProgramInfo *info, const char *file) {
   if (info->table_count) buf_add(&out, "\n");
 
   for (int i = 0; i < cg.lit_count; i++) {
-    buf_addf(&out, "  ez_lit_%d = ez_str_from(\"", i);
+    buf_addf(&out, "  ez_lit_%d = ez_str_permanent(\"", i);
     c_escape(&out, cg.lits[i].data, cg.lits[i].len);
     buf_addf(&out, "\", %zu);\n", cg.lits[i].len);
   }
   if (cg.lit_count) buf_add(&out, "\n");
 
   buf_addn(&out, main_body.data ? main_body.data : "", main_body.len);
+  gen_sweep_vars(&cg, &out, info->global_scope, NULL);
   buf_add(&out, "\n  return 0;\n}\n");
 
   free(fbodies);

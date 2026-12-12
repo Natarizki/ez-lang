@@ -1,0 +1,12 @@
+[a, b, c]
+[z]
+hi!
+hi!?
+box { name = two, n = 1 }
+box { name = two, n = 1 }
+box { name = two, n = 1 }
+box { name = two, n = 1 }
+xxx
+line 48: cannot convert text to INTEGER
+before!
+hi!?

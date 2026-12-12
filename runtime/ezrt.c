@@ -6,30 +6,9 @@
 #include <strings.h>
 #include <ctype.h>
 
-typedef struct EzBlock {
-  struct EzBlock *next;
-  size_t used;
-  size_t cap;
-  char data[];
-} EzBlock;
-
-static EzBlock *ez_blocks = NULL;
 int ez_line = 0;
 
-static void ez_free_blocks(void) {
-  EzBlock *b = ez_blocks;
-  while (b) {
-    EzBlock *next = b->next;
-    free(b);
-    b = next;
-  }
-  ez_blocks = NULL;
-}
-
-void ez_boot(void) {
-  setlocale(LC_NUMERIC, "C");
-  atexit(ez_free_blocks);
-}
+void ez_boot(void) { setlocale(LC_NUMERIC, "C"); }
 
 static EzTryFrame *ez_try_top = NULL;
 static char ez_try_buf[1024];
@@ -62,39 +41,14 @@ void ez_panic(const char *msg) {
 }
 
 void *ez_alloc(size_t n) {
-  n = (n + 15u) & ~(size_t)15u;
-  if (n == 0) n = 16;
-  if (!ez_blocks || ez_blocks->used + n > ez_blocks->cap) {
-    size_t cap = n > 65536u ? n : 65536u;
-    EzBlock *b = (EzBlock *)malloc(sizeof(EzBlock) + cap);
-    if (!b) {
-      fputs("error: out of memory\n", stderr);
-      exit(1);
-    }
-    b->next = ez_blocks;
-    b->used = 0;
-    b->cap = cap;
-    ez_blocks = b;
+  void *p = malloc(n ? n : 1);
+  if (!p) {
+    fputs("error: out of memory\n", stderr);
+    exit(1);
   }
-  void *p = ez_blocks->data + ez_blocks->used;
-  ez_blocks->used += n;
-  memset(p, 0, n);
+  memset(p, 0, n ? n : 1);
   return p;
 }
-
-EzStr *ez_str_from(const char *s, size_t len) {
-  EzStr *r = (EzStr *)ez_alloc(sizeof(EzStr) + len + 1);
-  r->len = len;
-  if (len) memcpy(r->data, s, len);
-  r->data[len] = '\0';
-  return r;
-}
-
-EzStr *ez_str_new(const char *s) {
-  return ez_str_from(s, strlen(s));
-}
-
-/* ---------- lists and tables ---------- */
 
 static void *ez_malloc(size_t n) {
   void *p = malloc(n ? n : 1);
@@ -114,12 +68,67 @@ static void *ez_realloc(void *p, size_t n) {
   return q;
 }
 
+#define EZ_IMMORTAL_REFS ((size_t)-1)
+
+EzStr *ez_str_from(const char *s, size_t len) {
+  EzStr *r = (EzStr *)ez_alloc(sizeof(EzStr) + len + 1);
+  r->refs = 1;
+  r->len = len;
+  if (len) memcpy(r->data, s, len);
+  r->data[len] = '\0';
+  return r;
+}
+
+EzStr *ez_str_new(const char *s) { return ez_str_from(s, strlen(s)); }
+
+EzStr *ez_str_permanent(const char *s, size_t len) {
+  EzStr *r = ez_str_from(s, len);
+  r->refs = EZ_IMMORTAL_REFS;
+  return r;
+}
+
+EzStr *ez_str_retain(EzStr *s) {
+  if (s && s->refs != EZ_IMMORTAL_REFS) s->refs++;
+  return s;
+}
+
+void ez_str_release(EzStr *s) {
+  if (!s || s->refs == EZ_IMMORTAL_REFS) return;
+  if (--s->refs == 0) free(s);
+}
+
+EzStr *ez_str_clone(EzStr *s) { return s ? ez_str_from(s->data, s->len) : NULL; }
+
+void ez_value_retain(EzValue v) {
+  if (v.tag == EZ_TEXT) (void)ez_str_retain(v.as.s);
+  else if (v.tag == EZ_LIST) (void)ez_list_retain(v.as.l);
+}
+
+void ez_value_release(EzValue v) {
+  if (v.tag == EZ_TEXT) ez_str_release(v.as.s);
+  else if (v.tag == EZ_LIST) ez_list_release(v.as.l);
+}
+
 EzList *ez_list_new(void) {
   EzList *l = (EzList *)ez_malloc(sizeof(EzList));
+  l->refs = 1;
   l->len = 0;
   l->cap = 0;
   l->items = NULL;
   return l;
+}
+
+EzList *ez_list_retain(EzList *l) {
+  if (l && l->refs != EZ_IMMORTAL_REFS) l->refs++;
+  return l;
+}
+
+void ez_list_release(EzList *l) {
+  if (!l || l->refs == EZ_IMMORTAL_REFS) return;
+  if (--l->refs != 0) return;
+  for (size_t i = 0; i < l->len; i++) ez_value_release(l->items[i]);
+  free(l->items);
+  free(l);
 }
 
 EzList *ez_list_from(int64_t n, EzValue *items) {
@@ -128,6 +137,10 @@ EzList *ez_list_from(int64_t n, EzValue *items) {
     l->items = (EzValue *)ez_malloc(sizeof(EzValue) * (size_t)n);
     memcpy(l->items, items, sizeof(EzValue) * (size_t)n);
     l->len = l->cap = (size_t)n;
+    for (int64_t i = 0; i < n; i++) {
+      EzTag tag = l->items[i].tag;
+      if (tag == EZ_TEXT || tag == EZ_LIST) ez_value_retain(l->items[i]);
+    }
   }
   return l;
 }
@@ -138,6 +151,7 @@ void ez_list_push(EzList *l, EzValue v) {
     l->items = (EzValue *)ez_realloc(l->items, sizeof(EzValue) * nc);
     l->cap = nc;
   }
+  if (v.tag == EZ_TEXT || v.tag == EZ_LIST) ez_value_retain(v);
   l->items[l->len++] = v;
 }
 
@@ -148,7 +162,10 @@ EzValue ez_list_get(EzList *l, int64_t i) {
 
 void ez_list_set(EzList *l, int64_t i, EzValue v) {
   if (!l || i < 0 || (size_t)i >= l->len) ez_panic("list index out of range");
+  if (v.tag == EZ_TEXT || v.tag == EZ_LIST) ez_value_retain(v);
+  EzValue old = l->items[i];
   l->items[i] = v;
+  if (old.tag == EZ_TEXT || old.tag == EZ_LIST) ez_value_release(old);
 }
 
 int64_t ez_list_len(EzList *l) { return l ? (int64_t)l->len : 0; }
@@ -170,9 +187,20 @@ void ez_table_push(EzTable *t, EzValue *row) {
     t->cells = (EzValue *)ez_realloc(t->cells, sizeof(EzValue) * nc * (size_t)t->ncols);
     t->cap = nc;
   }
+  for (int64_t c = 0; c < t->ncols; c++) {
+    EzTag tag = row[c].tag;
+    if (tag == EZ_TEXT || tag == EZ_LIST) ez_value_retain(row[c]);
+  }
   memcpy(&t->cells[t->len * (size_t)t->ncols], row,
          sizeof(EzValue) * (size_t)t->ncols);
   t->len++;
+}
+
+void ez_table_free(EzTable *t) {
+  if (!t) return;
+  for (size_t i = 0; i < t->len * (size_t)t->ncols; i++) ez_value_release(t->cells[i]);
+  free(t->cells);
+  free(t);
 }
 
 EzValue ez_table_get(EzTable *t, int64_t row, int64_t col) {
@@ -440,6 +468,7 @@ void ez_write_bytes(EzStr *path, EzStr *header, EzList *bytes) {
 
 EzStr *ez_str_concat(EzStr *a, EzStr *b) {
   EzStr *r = (EzStr *)ez_alloc(sizeof(EzStr) + a->len + b->len + 1);
+  r->refs = 1;
   r->len = a->len + b->len;
   memcpy(r->data, a->data, a->len);
   memcpy(r->data + a->len, b->data, b->len);
@@ -489,13 +518,15 @@ static EzStr *ez_text_of_list(EzList *l) {
       buf[len++] = ',';
       buf[len++] = ' ';
     }
-    EzStr *s = ez_to_text(l->items[i]);
+    EzValue item = l->items[i];
+    EzStr *s = ez_to_text(item);
     while (len + s->len + 2 > cap) {
       cap *= 2;
       buf = (char *)ez_realloc(buf, cap);
     }
     memcpy(buf + len, s->data, s->len);
     len += s->len;
+    if (item.tag != EZ_TEXT) ez_str_release(s);
   }
   while (len + 2 > cap) {
     cap *= 2;
@@ -617,22 +648,38 @@ void ez_prompt(EzValue v) {
 
 EzStr *ez_read_text(void) {
   size_t cap = 64, len = 0;
-  char *buf = (char *)ez_alloc(cap);
+  char *buf = (char *)ez_malloc(cap);
   int c;
   while ((c = fgetc(stdin)) != EOF && c != '\n') {
     if (len + 1 >= cap) {
-      size_t ncap = cap * 2;
-      char *nb = (char *)ez_alloc(ncap);
-      memcpy(nb, buf, len);
-      buf = nb;
-      cap = ncap;
+      cap *= 2;
+      buf = (char *)ez_realloc(buf, cap);
     }
     buf[len++] = (char)c;
   }
   if (len > 0 && buf[len - 1] == '\r') len--;
-  return ez_str_from(buf, len);
+  EzStr *r = ez_str_from(buf, len);
+  free(buf);
+  return r;
 }
 
-int64_t ez_read_int(void) { return ez_to_int(ez_val_text(ez_read_text())); }
-double ez_read_dec(void) { return ez_to_dec(ez_val_text(ez_read_text())); }
-bool ez_read_bool(void) { return ez_to_bool(ez_val_text(ez_read_text())); }
+int64_t ez_read_int(void) {
+  EzStr *s = ez_read_text();
+  int64_t v = ez_to_int(ez_val_text(s));
+  ez_str_release(s);
+  return v;
+}
+
+double ez_read_dec(void) {
+  EzStr *s = ez_read_text();
+  double v = ez_to_dec(ez_val_text(s));
+  ez_str_release(s);
+  return v;
+}
+
+bool ez_read_bool(void) {
+  EzStr *s = ez_read_text();
+  bool v = ez_to_bool(ez_val_text(s));
+  ez_str_release(s);
+  return v;
+}

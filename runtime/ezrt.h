@@ -20,6 +20,7 @@ typedef enum {
 } EzTag;
 
 typedef struct EzStr {
+  size_t refs;
   size_t len;
   char data[];
 } EzStr;
@@ -38,6 +39,7 @@ typedef struct {
 } EzValue;
 
 struct EzList {
+  size_t refs;
   size_t len;
   size_t cap;
   EzValue *items;
@@ -65,12 +67,18 @@ void ez_try_push(EzTryFrame *f);
 void ez_try_pop(void);
 EzStr *ez_try_message(void);
 
-/* arena */
+/* allocation: individually owned, zero-filled memory (see ez_str_* and
+ * generated object constructors). Scope-based autofree in generated code
+ * releases owned values at lexical scope exit. */
 void *ez_alloc(size_t n);
 
 /* text */
 EzStr *ez_str_new(const char *s);
 EzStr *ez_str_from(const char *s, size_t len);
+EzStr *ez_str_permanent(const char *s, size_t len);
+EzStr *ez_str_retain(EzStr *s);
+void ez_str_release(EzStr *s);
+EzStr *ez_str_clone(EzStr *s);
 EzStr *ez_str_concat(EzStr *a, EzStr *b);
 int ez_str_cmp(EzStr *a, EzStr *b);
 bool ez_str_eq(EzStr *a, EzStr *b);
@@ -98,9 +106,15 @@ static inline EzValue ez_val_list(EzList *l) {
   EzValue v; v.tag = EZ_LIST; v.as.l = l; return v;
 }
 
+/* values: retain/release a boxed heap value (TEXT or LIST). */
+void ez_value_retain(EzValue v);
+void ez_value_release(EzValue v);
+
 /* lists */
 EzList *ez_list_new(void);
 EzList *ez_list_from(int64_t n, EzValue *items);
+EzList *ez_list_retain(EzList *l);
+void ez_list_release(EzList *l);
 void ez_list_push(EzList *l, EzValue v);
 EzValue ez_list_get(EzList *l, int64_t i);
 void ez_list_set(EzList *l, int64_t i, EzValue v);
@@ -111,6 +125,7 @@ EzTable *ez_table_new(int64_t ncols);
 int64_t ez_table_len(EzTable *t);
 void ez_table_push(EzTable *t, EzValue *row);
 EzValue ez_table_get(EzTable *t, int64_t row, int64_t col);
+void ez_table_free(EzTable *t);
 void ez_table_sort_indices(EzTable *t, EzList *idx, int64_t col, bool desc);
 
 /* misc output */

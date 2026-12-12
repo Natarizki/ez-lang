@@ -32,7 +32,7 @@ $ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/a
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.7.1 - Energetic Z
+ez 0.8.0 - Energetic Z
 ```
 
 The public key is installed in apt's trusted keyring, and apt verifies the repository's signed `InRelease` metadata on every update. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, manual pages in `$PREFIX/share/man` (`man ez`, `man ez-lesson`), and the full GPLv3 text in `$PREFIX/share/doc/ez-lang/LICENSE`.
@@ -44,7 +44,7 @@ ez-lang is written in C11 and has no dependencies beyond a C compiler and `make`
 ```console
 $ make
 $ ./ez version
-ez 0.7.1 - Energetic Z
+ez 0.8.0 - Energetic Z
 ```
 
 The `ez` binary embeds its runtime, so it is the only file you need to keep. To install it for the current prefix:
@@ -753,9 +753,9 @@ hello.ez ──lexer──▶ tokens ──parser──▶ AST ──type check�
 - Lists and tables use small growable runtime containers of boxed values; indexed reads and writes become `ez_list_get` / `ez_list_set`, and `SELECT` is compiled to a plain loop with an optional stable merge sort over row indices.
 - `USE` is expanded before checking, with include-once and cycle detection; every AST node remembers its source file so errors and `#line` directives point at the right file.
 - `TRY` / `CATCH` uses `setjmp` / `longjmp` with a small frame stack; locals that live across a `TRY` are marked `volatile` so the jump is well defined.
-- Objects become small C structs allocated from the arena; `void *` is the runtime object type, field access is a typed struct dereference, and each type gets a constructor and a `SHOW` helper.
+- Objects become small C structs with a reference count; `void *` is the runtime object type, field access is a typed struct dereference, and each type gets a constructor, a retain/release pair, and a `SHOW` helper.
 - Functions become C functions with forward declarations, so recursion works naturally.
-- Strings and temporaries come from a bump arena that is released at exit, which keeps allocation cheap.
+- Memory follows V's autofree idea: heap values are reference-counted, parameters are borrowed (retained for the call), and generated code releases owned strings, lists, and objects when their lexical scope ends, when a variable is reassigned, and before `GIVE` returns. String literals and `ARGS` are permanent roots.
 - The runtime (`ezrt.h` / `ezrt.c`) is embedded in the `ez` binary and written to the cache on first use.
 
 Try `./ez c examples/fizzbuzz.ez` to see the generated C.
@@ -774,7 +774,7 @@ ez-lang/
 │   └── codegen.c   C emitter
 ├── runtime/
 │   ├── ezrt.h      value types and helpers
-│   └── ezrt.c      arena, strings, conversions, I/O
+│   └── ezrt.c      refcounted strings/lists, conversions, I/O
 ├── tools/embed.c          embeds the runtime into the compiler
 ├── tools/embed_lessons.c  embeds the lessons for `ez lesson`
 ├── tools/lessons_to_man.c converts the lessons into man(7) pages
@@ -791,10 +791,10 @@ ez-lang/
 
 ```console
 $ make test
-139 passed, 0 failed
+140 passed, 0 failed
 ```
 
-The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help`, `ez lesson`, and generated man pages. `make bench` separately verifies the benchmark checksums.
+The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, autofree aliasing, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help`, `ez lesson`, and generated man pages. `make bench` separately verifies the benchmark checksums.
 
 ## Roadmap
 
@@ -805,6 +805,7 @@ The suite covers arithmetic, decimals, text, casts, booleans, input, precedence,
 - **M5** — records and methods with `CREATE TYPE` and `SELF` *(done)*
 - **M6** — CLBG-derived benchmarks, did-you-mean errors, list element assignment, more examples and documentation *(done)*
 - **M7** — signed Termux/APT packaging, GPLv3 license, and offline `ez lesson` / `ez help` *(done)*
+- **M8** — V-style scope-based autofree replacing the bump arena *(done)*
 
 The syntax stays the same as the language grows; the engine stays a transpiler to C.
 

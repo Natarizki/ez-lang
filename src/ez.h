@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define EZ_VERSION "0.7.1"
+#define EZ_VERSION "0.8.0"
 
 /* ---------- shared utilities ---------- */
 

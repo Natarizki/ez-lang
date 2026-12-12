@@ -1,0 +1,54 @@
+MAKE id_list WITH xs LIST OF TEXT AS LIST OF TEXT
+  GIVE xs;
+END;
+MAKE bump WITH s TEXT AS TEXT
+  SET s TO s + "!";
+  GIVE s;
+END;
+CREATE TYPE box (name TEXT, n INTEGER);
+MAKE box.rename WITH name TEXT
+  SET SELF.name TO name;
+END;
+MAKE box.myself AS box
+  GIVE SELF;
+END;
+SET xs TO ["a", "b"];
+SET ys TO xs;
+ADD "c" TO ys;
+SET ys TO id_list(xs);
+SET xs TO ["z"];
+SHOW ys;
+SHOW xs;
+SET s TO bump("hi");
+SHOW s;
+SET s TO s + "?";
+SHOW s;
+SET b TO box("one", 1);
+SET c TO b;
+DO c.rename("two");
+SHOW b;
+SET d TO b.myself();
+SHOW d;
+SET b TO box("three", 3);
+SHOW d;
+SHOW c;
+SET out TO "";
+SET i TO 0;
+WHILE i < 2000
+  SET out TO out + "x";
+  WHEN LEN(out) > 3 THEN
+    SET out TO SUBSTR(out, 1, 3);
+  END;
+  SET i TO i + 1;
+END;
+SHOW out;
+SET t TO "before";
+TRY
+  SET t TO t + "!";
+  SET n TO CAST t AS INTEGER;
+  SHOW "unreachable";
+CATCH err
+  SHOW err;
+  SHOW t;
+END;
+SHOW s;
