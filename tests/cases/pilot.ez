@@ -1,0 +1,75 @@
+-- pilot.ez: the Python + Rust subset styles inside ez
+// slash comment (C/Rust style)
+# hash comment (Python style)
+
+fn plus(a: INTEGER, b: INTEGER) -> INTEGER {
+  RETURN a + b;
+}
+
+def greet(name: TEXT) -> TEXT:
+  GIVE "hi " + name;
+END;
+
+let mut total = 0;
+SET xs = range(4);
+for i in xs {
+  total = total + i;
+}
+SHOW total;
+SHOW len(xs);
+SHOW LEN("abcd");
+
+let label = "n=";
+label = label + CAST total AS TEXT;
+SHOW label;
+println!(total);
+print("done\n");
+
+SET ys = 0..=3;
+SHOW ys;
+SET ys2 = APPEND(ys, 9);
+SHOW ys2;
+SHOW ys;
+
+SET grade = total > 3 ? "big" : "small";
+SHOW grade;
+SET word = "yes" if total = 6 else "no";
+SHOW word;
+
+MATCH total
+  WHEN 6 THEN
+    SHOW "six";
+  OTHERWISE
+    SHOW "other";
+END;
+
+MATCH label {
+  _ => { SHOW "any"; }
+}
+
+if total = 6 {
+  SHOW "braced if";
+} else {
+  SHOW "braced else";
+}
+
+if total < 0 {
+  SHOW "neg";
+} elif total = 6 {
+  SHOW "elif six";
+} else {
+  SHOW "other";
+}
+
+if total = 6:
+  SHOW "colon six";
+END;
+
+for i in 0..3 {
+  SHOW i;
+}
+
+SHOW greet("Ada");
+SHOW plus(2, 3);
+xs = APPEND(xs, 4);
+SHOW xs;

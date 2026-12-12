@@ -8,7 +8,7 @@ $ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/a
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.8.0 - Energetic Z
+ez 0.9.0 - Energetic Z
 ```
 
 The package is signed with the `ez-lang` repository key, which is installed in apt's trusted keyring. Keep the `deb` line on one line; a wrapped source entry makes apt report `Malformed entry`. The hosted package targets Termux `aarch64`. `ez` uses the C compiler at runtime, so the package depends on `clang` (or an existing `gcc`). Manual pages (`man ez`, `man ez-lesson`, `man ez-lesson-welcome`) are installed too, and examples land in `$PREFIX/share/ez-lang/examples`:
@@ -51,7 +51,7 @@ That produces one important file: `./ez`. It embeds the runtime, so you can copy
 
 ```console
 $ ./ez version
-ez 0.8.0 - Energetic Z
+ez 0.9.0 - Energetic Z
 $ ./ez lesson
 ```
 

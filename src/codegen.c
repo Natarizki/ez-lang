@@ -318,6 +318,38 @@ static void gen_builtin(Cg *cg, Expr *e, Buf *b) {
       gen_as(cg, BIARG(0), TY_TEXT, b);
       buf_add(b, ")");
       break;
+    case BI_LENANY:
+      if (is_list_type(BIARG(0)->type)) {
+        buf_add(b, "ez_list_len(");
+        gen_expr(cg, BIARG(0), b);
+        buf_add(b, ")");
+      } else {
+        buf_add(b, "ez_str_len(");
+        gen_as(cg, BIARG(0), TY_TEXT, b);
+        buf_add(b, ")");
+      }
+      break;
+    case BI_RANGE:
+      buf_add(b, "ez_list_range(");
+      if (e->u.call.argc == 1) {
+        buf_add(b, "0, ");
+        gen_as(cg, BIARG(0), TY_INT, b);
+      } else {
+        gen_as(cg, BIARG(0), TY_INT, b);
+        buf_add(b, ", ");
+        gen_as(cg, BIARG(1), TY_INT, b);
+      }
+      buf_add(b, ", false)");
+      break;
+    case BI_APPEND: {
+      EzType lt = BIARG(0)->type;
+      buf_add(b, "ez_list_append(");
+      gen_as(cg, BIARG(0), lt, b);
+      buf_add(b, ", ");
+      gen_boxed_as(cg, BIARG(1), list_elem_type(lt), b);
+      buf_add(b, ")");
+      break;
+    }
     case BI_UPPER:
       buf_add(b, "ez_str_upper(");
       gen_as(cg, BIARG(0), TY_TEXT, b);
@@ -696,6 +728,22 @@ static void gen_expr(Cg *cg, Expr *e, Buf *b) {
       buf_add(b, ")))");
       break;
     }
+    case EX_TERNARY:
+      buf_add(b, "((");
+      gen_expr(cg, e->u.ternary.cond, b);
+      buf_add(b, ") ? (");
+      gen_as(cg, e->u.ternary.a, e->type, b);
+      buf_add(b, ") : (");
+      gen_as(cg, e->u.ternary.b, e->type, b);
+      buf_add(b, "))");
+      break;
+    case EX_RANGE:
+      buf_add(b, "ez_list_range(");
+      gen_as(cg, e->u.range.a, TY_INT, b);
+      buf_add(b, ", ");
+      gen_as(cg, e->u.range.b, TY_INT, b);
+      buf_addf(b, ", %s)", e->u.range.inclusive ? "true" : "false");
+      break;
     case EX_COUNT:
       buf_add(b, "ez_list_len(");
       gen_expr(cg, e->u.count.a, b);
@@ -743,6 +791,11 @@ static bool expr_owned_temp(Expr *e, EzType target) {
       }
     case EX_METHOD:
       return true;
+    case EX_RANGE:
+      return true;
+    case EX_TERNARY:
+      return expr_owned_temp(e->u.ternary.a, target) &&
+             expr_owned_temp(e->u.ternary.b, target);
     default:
       return false;
   }
@@ -846,6 +899,11 @@ static bool body_has_try(Stmt **body, int count) {
         break;
       case ST_FORIN:
         if (body_has_try(s->u.forin.body, s->u.forin.body_count)) return true;
+        break;
+      case ST_MATCH:
+        for (int i = 0; i < s->u.match.arm_count; i++)
+          if (body_has_try(s->u.match.arms[i].body, s->u.match.arms[i].body_count))
+            return true;
         break;
       default:
         break;
@@ -1230,6 +1288,43 @@ static void gen_stmt(Cg *cg, Stmt *s, Buf *out) {
       break;
     case ST_USE:
       fatal_at(s->line, s->col, "internal error: USE was not expanded");
+    case ST_MATCH: {
+      int id = cg->temp_id++;
+      EzType vt = s->u.match.value->type;
+      buf_addf(out, "{\n  %s _m_%d = ", c_type(vt), id);
+      gen_as(cg, s->u.match.value, vt, out);
+      buf_add(out, ";\n");
+      for (int i = 0; i < s->u.match.arm_count; i++) {
+        MatchArm *arm = &s->u.match.arms[i];
+        if (arm->is_default) {
+          if (i > 0) buf_add(out, "else ");
+          buf_add(out, "{\n");
+          gen_body_scoped(cg, arm->body, arm->body_count, arm->scope, out);
+          buf_add(out, "}\n");
+        } else {
+          if (i > 0) buf_add(out, "else ");
+          buf_add(out, "if (");
+          if (vt == TY_TEXT) {
+            buf_addf(out, "ez_str_eq(_m_%d, ", id);
+            gen_as(cg, arm->pattern, TY_TEXT, out);
+            buf_add(out, ")");
+          } else if (vt == TY_NOTHING) {
+            buf_add(out, "true");
+          } else {
+            buf_addf(out, "_m_%d == (", id);
+            gen_as(cg, arm->pattern, vt, out);
+            buf_add(out, ")");
+          }
+          buf_add(out, ") {\n");
+          gen_body_scoped(cg, arm->body, arm->body_count, arm->scope, out);
+          buf_add(out, "}\n");
+        }
+      }
+      if (vt == TY_TEXT && expr_owned_temp(s->u.match.value, TY_TEXT))
+        buf_addf(out, "  ez_str_release(_m_%d);\n", id);
+      buf_add(out, "}\n");
+      break;
+    }
     case ST_TRY: {
       int id = cg->temp_id++;
       buf_addf(out, "{\n  EzTryFrame _try_%d;\n  ez_try_push(&_try_%d);\n", id, id);

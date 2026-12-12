@@ -145,6 +145,24 @@ EzList *ez_list_from(int64_t n, EzValue *items) {
   return l;
 }
 
+EzList *ez_list_append(EzList *l, EzValue v) {
+  ez_list_push(l, v);
+  return l;
+}
+
+EzList *ez_list_range(int64_t start, int64_t end, bool inclusive) {
+  EzList *l = ez_list_new();
+  if (inclusive) {
+    for (int64_t i = start;; i++) {
+      ez_list_push(l, ez_val_int(i));
+      if (i >= end) break;
+    }
+  } else {
+    for (int64_t i = start; i < end; i++) ez_list_push(l, ez_val_int(i));
+  }
+  return l;
+}
+
 void ez_list_push(EzList *l, EzValue v) {
   if (l->len == l->cap) {
     size_t nc = l->cap ? l->cap * 2 : 8;

@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define EZ_VERSION "0.8.0"
+#define EZ_VERSION "0.9.0"
 
 /* ---------- shared utilities ---------- */
 
@@ -133,7 +133,23 @@ typedef enum {
   TK_LPAREN,
   TK_RPAREN,
   TK_COMMA,
-  TK_SEMI
+  TK_SEMI,
+  /* Python/Rust pilot pair aliases and punctuation */
+  TK_ELIF,
+  TK_IF,
+  TK_MATCH,
+  TK_PRINT,
+  TK_MUT,
+  TK_LBRACE,
+  TK_RBRACE,
+  TK_COLON,
+  TK_ASSIGN,
+  TK_QUESTION,
+  TK_BANG,
+  TK_RANGE,
+  TK_RANGE_INCL,
+  TK_ARROW,
+  TK_FAT_ARROW
 } TokenKind;
 
 typedef struct {
@@ -152,6 +168,7 @@ typedef struct {
   size_t pos;
   int line;
   int col;
+  int prev_line;
   Token tok;
 } Lexer;
 
@@ -256,7 +273,10 @@ typedef enum {
   BI_ATAN2,
   BI_PI,
   BI_RANDOM,
-  BI_RANDOM_INT
+  BI_RANDOM_INT,
+  BI_RANGE,
+  BI_APPEND,
+  BI_LENANY
 } Builtin;
 
 typedef enum {
@@ -275,7 +295,9 @@ typedef enum {
   EX_COUNT,
   EX_ARGS,
   EX_FIELD,
-  EX_METHOD
+  EX_METHOD,
+  EX_TERNARY,
+  EX_RANGE
 } ExprKind;
 
 typedef struct Expr Expr;
@@ -308,6 +330,8 @@ struct Expr {
     struct { Expr *a; } count;
     struct { Expr *recv; char *name; FieldDef *field; } field;
     struct { Expr *recv; char *name; Expr **args; int argc; FuncDef *func; } method;
+    struct { Expr *cond; Expr *a; Expr *b; } ternary;
+    struct { Expr *a; Expr *b; bool inclusive; } range;
   } u;
 };
 
@@ -331,8 +355,17 @@ typedef enum {
   ST_TRY,
   ST_SET_FIELD,
   ST_SET_INDEX,
-  ST_CREATE_TYPE
+  ST_CREATE_TYPE,
+  ST_MATCH
 } StmtKind;
+
+typedef struct MatchArm {
+  Expr *pattern;
+  bool is_default;
+  Stmt **body;
+  int body_count;
+  Scope *scope;
+} MatchArm;
 
 struct Stmt {
   StmtKind kind;
@@ -411,6 +444,7 @@ struct Stmt {
     struct { Expr *target; Expr *value; } set_field;
     struct { Expr *target; Expr *value; } set_index;
     struct { TypeDef *type; } create_type;
+    struct { Expr *value; MatchArm *arms; int arm_count; } match;
   } u;
 };
 

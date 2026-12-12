@@ -274,7 +274,7 @@ typedef struct {
 } BuiltinInfo;
 
 static const BuiltinInfo builtins[] = {
-  {"LEN", BI_LEN, 1},           {"UPPER", BI_UPPER, 1},
+  {"LEN", BI_LENANY, 1},       {"UPPER", BI_UPPER, 1},
   {"LOWER", BI_LOWER, 1},       {"TRIM", BI_TRIM, 1},
   {"SUBSTR", BI_SUBSTR, 3},     {"CONTAINS", BI_CONTAINS, 2},
   {"REPLACE", BI_REPLACE, 3},   {"ABS", BI_ABS, 1},
@@ -289,6 +289,7 @@ static const BuiltinInfo builtins[] = {
   {"ACOS", BI_ACOS, 1},         {"ATAN", BI_ATAN, 1},
   {"ATAN2", BI_ATAN2, 2},       {"PI", BI_PI, 0},
   {"RANDOM", BI_RANDOM, 0},     {"RANDOM_INT", BI_RANDOM_INT, 1},
+  {"RANGE", BI_RANGE, 2},       {"APPEND", BI_APPEND, 2},
 };
 
 static Builtin builtin_find(const char *name) {
@@ -338,7 +339,7 @@ static EzType infer_builtin(Ctx *c, Expr *e, Builtin bi) {
   for (size_t i = 0; i < sizeof(builtins) / sizeof(builtins[0]); i++)
     if (builtins[i].id == bi) want_argc = builtins[i].arity;
 
-  if (c->strict && e->u.call.argc != want_argc)
+  if (c->strict && bi != BI_RANGE && e->u.call.argc != want_argc)
     fatal_at(e->line, e->col, "%s takes %d argument%s but got %d", builtin_name(bi),
              want_argc, want_argc == 1 ? "" : "s", e->u.call.argc);
 
@@ -351,6 +352,37 @@ static EzType infer_builtin(Ctx *c, Expr *e, Builtin bi) {
     case BI_LEN:
       if (n > 0) bi_arg(c, e, bi, 0, TY_TEXT);
       return TY_INT;
+    case BI_LENANY:
+      if (n > 0) {
+        EzType at = infer_expr(c, e->u.call.args[0]);
+        if (c->strict && at != TY_UNKNOWN && at != TY_TEXT && !is_list_type(at))
+          fatal_at(e->u.call.args[0]->line, e->u.call.args[0]->col,
+                   "len expects text or a list but got %s", type_name(at));
+      }
+      return TY_INT;
+    case BI_RANGE:
+      if (c->strict && (e->u.call.argc < 1 || e->u.call.argc > 2))
+        fatal_at(e->line, e->col, "range takes 1 or 2 arguments but got %d",
+                 e->u.call.argc);
+      for (int i = 0; i < n; i++) bi_arg(c, e, bi, i, TY_INT);
+      return TY_LIST_INT;
+    case BI_APPEND: {
+      EzType lt = TY_UNKNOWN;
+      if (n > 0) {
+        lt = infer_expr(c, e->u.call.args[0]);
+        if (c->strict && lt != TY_UNKNOWN && !is_list_type(lt))
+          fatal_at(e->u.call.args[0]->line, e->u.call.args[0]->col,
+                   "append expects a list but got %s", type_name(lt));
+      }
+      if (n > 1) {
+        EzType want = is_list_type(lt) ? list_elem_type(lt) : TY_UNKNOWN;
+        if (want == TY_UNKNOWN || want == TY_LIST_UNKNOWN)
+          infer_expr(c, e->u.call.args[1]);
+        else
+          bi_arg(c, e, bi, 1, want);
+      }
+      return lt;
+    }
     case BI_UPPER:
     case BI_LOWER:
     case BI_TRIM:
@@ -676,6 +708,34 @@ static EzType infer_expr(Ctx *c, Expr *e) {
       t = e->u.cast.to;
       break;
     }
+    case EX_TERNARY: {
+      EzType ct = infer_expr(c, e->u.ternary.cond);
+      EzType at = infer_expr(c, e->u.ternary.a);
+      EzType bt = infer_expr(c, e->u.ternary.b);
+      if (c->strict && ct != TY_UNKNOWN && ct != TY_BOOL)
+        fatal_at(e->u.ternary.cond->line, e->u.ternary.cond->col,
+                 "a condition (? :) needs a YESNO value, not %s", type_name(ct));
+      if (at == TY_UNKNOWN || bt == TY_UNKNOWN) break;
+      if (c->strict && at != bt && !compatible(at, bt) && !compatible(bt, at))
+        fatal_at(e->line, e->col, "both branches of a conditional must have the same type (found %s and %s)",
+                 type_name(at), type_name(bt));
+      t = join_type(at, bt);
+      if (t == TY_OBJECT) e->obj = e->u.ternary.a->obj;
+      break;
+    }
+    case EX_RANGE: {
+      EzType at = infer_expr(c, e->u.range.a);
+      EzType bt = infer_expr(c, e->u.range.b);
+      if (c->strict && at != TY_UNKNOWN && at != TY_INT)
+        fatal_at(e->u.range.a->line, e->u.range.a->col,
+                 "a range needs whole numbers, not %s", type_name(at));
+      if (c->strict && bt != TY_UNKNOWN && bt != TY_INT)
+        fatal_at(e->u.range.b->line, e->u.range.b->col,
+                 "a range needs whole numbers, not %s", type_name(bt));
+      if (at == TY_UNKNOWN || bt == TY_UNKNOWN) break;
+      t = TY_LIST_INT;
+      break;
+    }
     case EX_CALL:
       t = infer_call(c, e);
       break;
@@ -966,6 +1026,22 @@ static const char *suggest_column(TableDef *td, const char *name) {
 }
 
 static void infer_body(Ctx *c, Stmt **body, int count);
+
+static bool is_match_pattern(Expr *e) {
+  switch (e->kind) {
+    case EX_INT:
+    case EX_DEC:
+    case EX_STR:
+    case EX_BOOL:
+    case EX_NOTHING:
+      return true;
+    case EX_UNARY:
+      return e->u.unary.op == TK_MINUS &&
+             (e->u.unary.a->kind == EX_INT || e->u.unary.a->kind == EX_DEC);
+    default:
+      return false;
+  }
+}
 
 static void infer_stmt(Ctx *c, Stmt *s) {
   src_activate(s->src);
@@ -1353,6 +1429,41 @@ static void infer_stmt(Ctx *c, Stmt *s) {
     }
     case ST_USE:
       fatal_at(s->line, s->col, "USE can only be used at the top level");
+    case ST_MATCH: {
+      EzType vt = infer_expr(c, s->u.match.value);
+      if (c->strict && vt != TY_UNKNOWN && vt != TY_INT && vt != TY_DEC &&
+          vt != TY_TEXT && vt != TY_BOOL && vt != TY_NOTHING)
+        fatal_at(s->u.match.value->line, s->u.match.value->col,
+                 "MATCH needs an INTEGER, DECIMAL, TEXT or YESNO value, not %s",
+                 type_name(vt));
+      Scope *parent = c->scope;
+      int defaults = 0;
+      for (int i = 0; i < s->u.match.arm_count; i++) {
+        MatchArm *arm = &s->u.match.arms[i];
+        if (arm->is_default) {
+          defaults++;
+          if (c->strict && i != s->u.match.arm_count - 1)
+            fatal_at(s->line, s->col,
+                     "the default MATCH arm (OTHERWISE or _) must be last");
+          if (c->strict && defaults > 1)
+            fatal_at(s->line, s->col, "MATCH can only have one default arm");
+        } else {
+          if (c->strict && !is_match_pattern(arm->pattern))
+            fatal_at(arm->pattern->line, arm->pattern->col,
+                     "MATCH patterns must be literals; use _ or OTHERWISE for the default arm");
+          EzType pt = infer_expr(c, arm->pattern);
+          if (c->strict && vt != TY_UNKNOWN && pt != TY_UNKNOWN &&
+              !compatible(vt, pt) && !compatible(pt, vt))
+            fatal_at(arm->pattern->line, arm->pattern->col,
+                     "MATCH pattern has type %s but the matched value has type %s",
+                     type_name(pt), type_name(vt));
+        }
+        c->scope = ensure_scope(&arm->scope, parent);
+        infer_body(c, arm->body, arm->body_count);
+        c->scope = parent;
+      }
+      break;
+    }
     case ST_TRY: {
       Scope *parent = c->scope;
       c->scope = ensure_scope(&s->u.try_.body_scope, parent);
@@ -1405,6 +1516,11 @@ static void scan_gives(FuncDef *f, Stmt *s) {
       for (int i = 0; i < s->u.forin.body_count; i++)
         scan_gives(f, s->u.forin.body[i]);
       break;
+    case ST_MATCH:
+      for (int i = 0; i < s->u.match.arm_count; i++)
+        for (int j = 0; j < s->u.match.arms[i].body_count; j++)
+          scan_gives(f, s->u.match.arms[i].body[j]);
+      break;
     case ST_TRY:
       for (int i = 0; i < s->u.try_.body_count; i++) scan_gives(f, s->u.try_.body[i]);
       for (int i = 0; i < s->u.try_.catch_count; i++)
@@ -1439,6 +1555,11 @@ static void reject_nested_make(Stmt *s) {
     case ST_FORIN:
       for (int i = 0; i < s->u.forin.body_count; i++)
         reject_nested_make(s->u.forin.body[i]);
+      break;
+    case ST_MATCH:
+      for (int i = 0; i < s->u.match.arm_count; i++)
+        for (int j = 0; j < s->u.match.arms[i].body_count; j++)
+          reject_nested_make(s->u.match.arms[i].body[j]);
       break;
     case ST_TRY:
       for (int i = 0; i < s->u.try_.body_count; i++) reject_nested_make(s->u.try_.body[i]);

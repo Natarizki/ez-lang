@@ -85,7 +85,14 @@ ABS SQRT POW FLOOR CEIL ROUND MIN MAX
 SIN COS TAN ASIN ACOS ATAN ATAN2 PI
 RANDOM RANDOM_INT
 READ_FILE WRITE_FILE APPEND_FILE WRITE_BYTES
+RANGE APPEND   (also: ranges 0..n, 0..=n; len(x) for text or lists)
 ```
+
+Pilot styles (Python + Rust spellings, same semantics): `//` and `#` comments,
+`let mut x = 1;` / `x = 1;`, `print(x);` / `println!(x);`,
+`fn f(a: INTEGER) -> INTEGER { RETURN a; }`, `if c { ... } elif d { ... } else { ... }`,
+`for x in xs { ... }`, `cond ? a : b`, `a if cond else b`, and
+`MATCH x WHEN 1 THEN ... OTHERWISE ... END;` (or braced `match x { 1 => { ... }, _ => { ... } }`).
 
 ## Objects
 

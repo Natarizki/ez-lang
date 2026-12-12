@@ -32,6 +32,11 @@ static const Keyword keywords[] = {
   {"ASC", TK_ASC},       {"DESC", TK_DESC},     {"LIMIT", TK_LIMIT},
   {"ARGS", TK_ARGS},     {"USE", TK_USE},       {"TRY", TK_TRY},
   {"CATCH", TK_CATCH},   {"TYPE", TK_TYPE},     {"SELF", TK_SELF},
+  /* Python/Rust pilot pair aliases (same kinds as the ez spellings) */
+  {"LET", TK_SET},       {"FN", TK_MAKE},       {"DEF", TK_MAKE},
+  {"IF", TK_IF},         {"ELSE", TK_OTHERWISE}, {"ELIF", TK_ELIF},
+  {"MATCH", TK_MATCH},   {"RETURN", TK_GIVE},   {"EXCEPT", TK_CATCH},
+  {"PRINT", TK_PRINT},   {"PRINTLN", TK_PRINT}, {"MUT", TK_MUT},
 };
 
 const char *token_name(TokenKind k) {
@@ -106,7 +111,7 @@ const char *token_name(TokenKind k) {
     case TK_STAR: return "*";
     case TK_SLASH: return "/";
     case TK_PERCENT: return "%";
-    case TK_EQ: return "=";
+    case TK_EQ: return "==";
     case TK_NE: return "<>";
     case TK_LT: return "<";
     case TK_LE: return "<=";
@@ -116,6 +121,21 @@ const char *token_name(TokenKind k) {
     case TK_RPAREN: return ")";
     case TK_COMMA: return ",";
     case TK_SEMI: return ";";
+    case TK_ELIF: return "ELIF";
+    case TK_IF: return "IF";
+    case TK_MATCH: return "MATCH";
+    case TK_PRINT: return "PRINT";
+    case TK_MUT: return "MUT";
+    case TK_LBRACE: return "{";
+    case TK_RBRACE: return "}";
+    case TK_COLON: return ":";
+    case TK_ASSIGN: return "=";
+    case TK_QUESTION: return "?";
+    case TK_BANG: return "!";
+    case TK_RANGE: return "..";
+    case TK_RANGE_INCL: return "..=";
+    case TK_ARROW: return "->";
+    case TK_FAT_ARROW: return "=>";
   }
   return "?";
 }
@@ -142,6 +162,14 @@ static void skip_space(Lexer *lx) {
       continue;
     }
     if (c == '-' && peek2(lx) == '-') {
+      while (peek(lx) && peek(lx) != '\n') advance(lx);
+      continue;
+    }
+    if (c == '/' && peek2(lx) == '/') {
+      while (peek(lx) && peek(lx) != '\n') advance(lx);
+      continue;
+    }
+    if (c == '#') {
       while (peek(lx) && peek(lx) != '\n') advance(lx);
       continue;
     }
@@ -198,7 +226,7 @@ static void lex_number(Lexer *lx) {
     advance(lx);
   }
   while (isdigit((unsigned char)peek(lx))) advance(lx);
-  if (!is_dec && peek(lx) == '.') {
+  if (!is_dec && peek(lx) == '.' && peek2(lx) != '.') {
     is_dec = true;
     advance(lx);
     if (!isdigit((unsigned char)peek(lx)))
@@ -287,6 +315,7 @@ static void lex_string(Lexer *lx) {
 }
 
 void lexer_next(Lexer *lx) {
+  lx->prev_line = lx->tok.line;
   skip_space(lx);
   int line = lx->line, col = lx->col;
   lx->tok.line = line;
@@ -316,7 +345,14 @@ void lexer_next(Lexer *lx) {
   advance(lx);
   switch (c) {
     case '+': lx->tok.kind = TK_PLUS; break;
-    case '-': lx->tok.kind = TK_MINUS; break;
+    case '-':
+      if (peek(lx) == '>') {
+        advance(lx);
+        lx->tok.kind = TK_ARROW;
+      } else {
+        lx->tok.kind = TK_MINUS;
+      }
+      break;
     case '*': lx->tok.kind = TK_STAR; break;
     case '/': lx->tok.kind = TK_SLASH; break;
     case '%': lx->tok.kind = TK_PERCENT; break;
@@ -324,19 +360,49 @@ void lexer_next(Lexer *lx) {
     case ')': lx->tok.kind = TK_RPAREN; break;
     case '[': lx->tok.kind = TK_LBRACKET; break;
     case ']': lx->tok.kind = TK_RBRACKET; break;
+    case '{': lx->tok.kind = TK_LBRACE; break;
+    case '}': lx->tok.kind = TK_RBRACE; break;
     case ',': lx->tok.kind = TK_COMMA; break;
     case ';': lx->tok.kind = TK_SEMI; break;
-    case '.': lx->tok.kind = TK_DOT; break;
+    case ':':
+      if (peek(lx) == '=') {
+        advance(lx);
+        lx->tok.kind = TK_ASSIGN;
+      } else {
+        lx->tok.kind = TK_COLON;
+      }
+      break;
+    case '?': lx->tok.kind = TK_QUESTION; break;
+    case '.':
+      if (peek(lx) == '.') {
+        advance(lx);
+        if (peek(lx) == '=') {
+          advance(lx);
+          lx->tok.kind = TK_RANGE_INCL;
+        } else {
+          lx->tok.kind = TK_RANGE;
+        }
+      } else {
+        lx->tok.kind = TK_DOT;
+      }
+      break;
     case '=':
-      if (peek(lx) == '=') advance(lx);
-      lx->tok.kind = TK_EQ;
+      if (peek(lx) == '=') {
+        advance(lx);
+        lx->tok.kind = TK_EQ;
+      } else if (peek(lx) == '>') {
+        advance(lx);
+        lx->tok.kind = TK_FAT_ARROW;
+      } else {
+        lx->tok.kind = TK_ASSIGN;
+      }
       break;
     case '!':
       if (peek(lx) == '=') {
         advance(lx);
         lx->tok.kind = TK_NE;
       } else {
-        fatal_at(line, col, "use NOT for negation");
+        lx->tok.kind = TK_BANG;
       }
       break;
     case '<':

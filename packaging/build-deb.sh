@@ -4,7 +4,7 @@
 #   ./packaging/build-deb.sh
 #
 # Environment:
-#   VERSION   upstream version (default: 0.8.0)
+#   VERSION   upstream version (default: 0.9.0)
 #   REVISION  Debian revision  (default: 1)
 #   ARCH      package architecture (default: dpkg --print-architecture)
 #   PREFIX    install prefix (default: Termux $PREFIX, else /usr)
@@ -14,7 +14,7 @@ umask 022
 
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-version=${VERSION:-0.8.0}
+version=${VERSION:-0.9.0}
 revision=${REVISION:-1}
 arch=${ARCH:-$(dpkg --print-architecture)}
 pkg=ez-lang

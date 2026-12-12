@@ -16,7 +16,7 @@
 #include <sys/types.h>
 
 #define MAN_DATE "2026-12-10"
-#define MAN_SOURCE "ez-lang 0.8.0"
+#define MAN_SOURCE "ez-lang 0.9.0"
 #define MAN_SECTION "7"
 #define MAX_COLS 16
 #define CELL_MAX 2048

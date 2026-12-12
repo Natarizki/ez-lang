@@ -32,7 +32,7 @@ $ echo "deb https://natarizki.github.io/ez-lang/apt stable main" > $PREFIX/etc/a
 $ pkg update
 $ pkg install ez-lang
 $ ez version
-ez 0.8.0 - Energetic Z
+ez 0.9.0 - Energetic Z
 ```
 
 The public key is installed in apt's trusted keyring, and apt verifies the repository's signed `InRelease` metadata on every update. The hosted package is built for Termux `aarch64`. Installing it pulls in `clang` (or uses an existing `gcc`) because `ez` needs a C compiler at runtime. Examples are installed in `$PREFIX/share/ez-lang/examples`, manual pages in `$PREFIX/share/man` (`man ez`, `man ez-lesson`), and the full GPLv3 text in `$PREFIX/share/doc/ez-lang/LICENSE`.
@@ -44,7 +44,7 @@ ez-lang is written in C11 and has no dependencies beyond a C compiler and `make`
 ```console
 $ make
 $ ./ez version
-ez 0.8.0 - Energetic Z
+ez 0.9.0 - Energetic Z
 ```
 
 The `ez` binary embeds its runtime, so it is the only file you need to keep. To install it for the current prefix:
@@ -70,6 +70,44 @@ $ make install PREFIX=$PREFIX
 `ez run` caches compiled programs in `~/.cache/ez` (or `$XDG_CACHE_HOME/ez`). The cache key includes the source, the runtime and the compiler build, so editing a program recompiles it automatically.
 
 The C compiler is taken from `$CC` (default: `cc`).
+
+---
+
+## Other languages' styles (pilot: Python + Rust)
+
+ez-lang's core stays SQL-flavored, but two familiar styles compile to the same
+programs — added two languages at a time, starting with the Python + Rust pilot:
+
+| Style | ez spelling |
+|---|---|
+| Comments | `--`, `//`, `#` to end of line; `/* ... */` |
+| Assign | `SET x TO 1;` · `let mut x = 1;` · `x = 1;` · `x := 1;` |
+| Print | `SHOW x;` · `print(x);` · `println!(x);` |
+| Functions | `MAKE f WITH a INTEGER AS INTEGER ... END;` · `fn f(a: INTEGER) -> INTEGER { RETURN a; }` · `def f(a: INTEGER) -> INTEGER: ... END;` |
+| Conditionals | `WHEN c THEN ... OTHERWISE ... END;` · `if c { ... } else { ... }` · `if c: ... END;` (plus `elif`) |
+| Loops | `FOR EACH x IN xs ... END;` · `for x in xs { ... }` · `for i in 0..n { ... }` |
+| Ranges | `0..n`, `0..=n`, `range(n)`, `range(a, b)` (list of `INTEGER`) |
+| Conditional expr | `cond ? a : b` · `a if cond else b` (same line) |
+| Pattern match | `MATCH x WHEN 1 THEN ... OTHERWISE ... END;` · `match x { 1 => { ... }, _ => { ... } }` |
+| Lists | `len(xs)`, `APPEND(xs, v)` alongside `COUNT` / `ADD v TO xs` |
+
+```ez
+fn plus(a: INTEGER, b: INTEGER) -> INTEGER {
+  RETURN a + b;
+}
+
+let mut total = 0;
+for i in 0..=3 {
+  total = total + i;
+}
+if total = 6 {
+  println!(plus(total, 1));
+}
+```
+
+ez keywords stay reserved in every style (`add` is `ADD`, for example), and
+blocks still end with `END;` unless you use braces. More language pairs follow
+only after the current pair stays stable. See `tests/cases/pilot.ez`.
 
 ---
 
@@ -791,7 +829,7 @@ ez-lang/
 
 ```console
 $ make test
-140 passed, 0 failed
+141 passed, 0 failed
 ```
 
 The suite covers arithmetic, decimals, text, casts, booleans, input, precedence, `WHEN`, all three loops, functions, recursion, scoping, lists and list element assignment, tables, `SELECT` queries, builtins, trigonometry, random numbers, file and binary I/O, `ARGS`, `USE`, `TRY` / `CATCH`, records and methods, autofree aliasing, compile errors, runtime errors, did-you-mean hints, the `ezdo` app, `ez build`, `ez c`, `ez help`, `ez lesson`, and generated man pages. `make bench` separately verifies the benchmark checksums.

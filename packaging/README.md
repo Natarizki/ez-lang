@@ -41,7 +41,7 @@ Environment variables:
 
 | Variable | Default |
 |---|---|
-| `VERSION` | `0.8.0` |
+| `VERSION` | `0.9.0` |
 | `REVISION` | `1` |
 | `ARCH` | `dpkg --print-architecture` |
 | `PREFIX` | Termux `$PREFIX`, otherwise `/usr` |
@@ -146,7 +146,7 @@ $ pkg install ez-lang
 
 ```console
 $ ./packaging/build-deb.sh
-$ sudo apt install ./docs/apt/pool/main/e/ez-lang/ez-lang_0.8.0-1_amd64.deb
+$ sudo apt install ./docs/apt/pool/main/e/ez-lang/ez-lang_0.9.0-1_amd64.deb
 ```
 
 Do not mix Debian and Termux packages in the same repository directory: their
@@ -165,7 +165,7 @@ TERMUX_PKG_HOMEPAGE=https://github.com/Natarizki/ez-lang
 TERMUX_PKG_DESCRIPTION="Energetic Z, a tiny SQL-flavored language that compiles to C"
 TERMUX_PKG_LICENSE="GPL-3.0-only"
 TERMUX_PKG_MAINTAINER="@Natarizki"
-TERMUX_PKG_VERSION=0.8.0
+TERMUX_PKG_VERSION=0.9.0
 TERMUX_PKG_SRCURL=https://github.com/Natarizki/ez-lang/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz
 TERMUX_PKG_SHA256=...
 TERMUX_PKG_DEPENDS="clang"

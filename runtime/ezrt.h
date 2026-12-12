@@ -115,6 +115,8 @@ EzList *ez_list_new(void);
 EzList *ez_list_from(int64_t n, EzValue *items);
 EzList *ez_list_retain(EzList *l);
 void ez_list_release(EzList *l);
+EzList *ez_list_append(EzList *l, EzValue v);
+EzList *ez_list_range(int64_t start, int64_t end, bool inclusive);
 void ez_list_push(EzList *l, EzValue v);
 EzValue ez_list_get(EzList *l, int64_t i);
 void ez_list_set(EzList *l, int64_t i, EzValue v);

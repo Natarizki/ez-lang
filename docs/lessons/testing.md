@@ -7,7 +7,7 @@ At the time of writing, the suite reports:
 ```console
 $ make test
 ...
-140 passed, 0 failed
+141 passed, 0 failed
 ```
 
 There are four kinds of check.
@@ -44,7 +44,7 @@ Create both and run the suite:
 $ printf 'AL\n' > tests/cases/initials.out
 $ make test
 ...
-140 passed, 0 failed
+141 passed, 0 failed
 ```
 
 The harness runs every `tests/cases/*.ez` that has a matching `.out`, captures stdout and stderr together, and compares the whole string. It also requires exit status 0.

@@ -5,10 +5,10 @@ Codename: stable
 Architectures: aarch64
 Components: main
 Description: ez-lang APT repository
-Date: Sat, 12 Dec 2026 10:24:30 +0000
+Date: Sat, 12 Dec 2026 11:06:13 +0000
 MD5Sum:
- 5a40d4abac35f3ae3217528deb5c934f 2775 main/binary-aarch64/Packages
- 7cc7c44b199815882f1d5679902d8450 675 main/binary-aarch64/Packages.gz
+ 785b297aaefa65b3aec1d07c57948443 3469 main/binary-aarch64/Packages
+ 4afccb19facb4831c6925a07089636ce 740 main/binary-aarch64/Packages.gz
 SHA256:
- 4d1c76729923bca2fa1f4e2993a995a7f11773a7337a0608798f49794f644ba2 2775 main/binary-aarch64/Packages
- 504ece68ed35034322975b929dc6397e399f01acc6ed978f3576b42c3a74fd3d 675 main/binary-aarch64/Packages.gz
+ 42c42b981e7340d99accf228413861fbe02669c6d2515899556653ed246d66c7 3469 main/binary-aarch64/Packages
+ 257d9ddcee5aa99d46e5bc0c63e6e9fca90497ce43349d91ef92779bda936a4f 740 main/binary-aarch64/Packages.gz
